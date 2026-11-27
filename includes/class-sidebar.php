@@ -176,12 +176,36 @@ class WP_Admin_UI_Sidebar
         }
         if (strpos($slug, 'http') === 0)
             return $slug;
-        if (strpos($slug, '.php') !== false)
+
+        // Mesma regra do core (wp-admin/menu-header.php): o slug é uma página de plugin
+        // quando há um hook registrado para ele ou quando aponta para um arquivo de
+        // plugin que não existe no wp-admin. Plugins como o Trustindex usam slugs do tipo
+        // "pasta/settings.php", que precisam virar admin.php?page=..., não wp-admin/pasta/settings.php.
+        if (strpos($slug, '.php') !== false && !self::is_plugin_page($slug, $parent ?: 'admin.php')) {
             return admin_url($slug);
-        if ($parent && strpos($parent, '.php') !== false) {
-            return admin_url($parent . '?page=' . $slug);
         }
-        return admin_url('admin.php?page=' . $slug);
+
+        if ($parent && 'admin.php' !== $parent) {
+            $parent_file = strtok($parent, '?');
+            // Pai que é ele mesmo uma página de plugin (hook em admin.php) → filhos usam admin.php.
+            $admin_is_parent       = !empty(get_plugin_page_hook($parent, 'admin.php'));
+            $parent_is_plugin_file = !$admin_is_parent && file_exists(WP_PLUGIN_DIR . '/' . $parent_file) && !is_dir(WP_PLUGIN_DIR . '/' . $parent);
+            if ($parent_is_plugin_file || file_exists(ABSPATH . 'wp-admin/' . $parent_file)) {
+                return add_query_arg(['page' => $slug], admin_url($parent));
+            }
+        }
+        return add_query_arg(['page' => $slug], admin_url('admin.php'));
+    }
+
+    private static function is_plugin_page(string $slug, string $parent): bool
+    {
+        if (!empty(get_plugin_page_hook($slug, $parent))) {
+            return true;
+        }
+        $file = strtok($slug, '?');
+        return 'index.php' !== $slug
+            && file_exists(WP_PLUGIN_DIR . '/' . $file)
+            && !file_exists(ABSPATH . 'wp-admin/' . $file);
     }
 
     // ─── Render ─────────────────────────────────────────────────────────────
