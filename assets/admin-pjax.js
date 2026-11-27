@@ -102,6 +102,11 @@
             if (path.indexOf(excludedPaths[i]) !== -1 || currentPath.indexOf(excludedPaths[i]) !== -1) return false;
         }
 
+        // Páginas de plugins (?page=...) sempre com carregamento completo: cada plugin
+        // monta a tela com seus próprios scripts (abas, React, jQuery no load), que não
+        // rodam quando só o conteúdo é trocado. Vale para entrar e para sair dessas páginas.
+        if (url.searchParams.has('page') || new URLSearchParams(window.location.search).has('page')) return false;
+
         // Exclude WooCommerce React / Heavy Builder / Special Admin Pages
         if (url.search.indexOf('page=wc-admin') !== -1 || url.search.indexOf('page=wc-orders') !== -1) return false;
 
@@ -395,12 +400,16 @@
         }
     });
 
-    window.addEventListener('popstate', function (e) {
-        if (e.state && e.state.pjax) {
-            loadPage(location.href, false);
-        } else {
-            loadPage(location.href, false);
+    // Página de plugin aberta agora? (o PJAX nunca carrega uma, então só a carga inicial conta)
+    var onPluginPage = new URLSearchParams(window.location.search).has('page');
+
+    window.addEventListener('popstate', function () {
+        // Voltar/avançar envolvendo uma página de plugin → carregamento completo
+        if (onPluginPage || new URLSearchParams(window.location.search).has('page')) {
+            window.location.reload();
+            return;
         }
+        loadPage(location.href, false);
     });
 
     // Mostra o loader mesmo em navegações tradicionais ou submissão de forms
