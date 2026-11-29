@@ -69,7 +69,6 @@ class WP_Analytics_DB {
     public static function get_analytics_data(string $range = '7d'): array {
         global $wpdb;
         $table_name = self::get_hits_table();
-        self::create_tables();
 
         $now = current_time('timestamp');
 
@@ -360,7 +359,6 @@ class WP_Analytics_DB {
     public static function get_events_data(string $range = '7d'): array {
         global $wpdb;
         $table_name = self::get_events_table();
-        self::create_tables();
         $now = current_time('timestamp');
 
         switch ($range) {
@@ -417,6 +415,22 @@ class WP_Analytics_DB {
             'top_events'    => $top_events ?: [],
             'recent_events' => $recent_events ?: [],
         ];
+    }
+
+    /**
+     * Apaga registros mais antigos que o prazo de retenção (0 = manter tudo).
+     */
+    public static function purge_old_data(): void {
+        global $wpdb;
+        $days = absint(WP_Analytics_Settings::get_settings()['retention_days']);
+        if ($days < 1) {
+            return;
+        }
+
+        $limit = date('Y-m-d H:i:s', current_time('timestamp') - $days * DAY_IN_SECONDS);
+        foreach ([self::get_hits_table(), self::get_events_table()] as $table) {
+            $wpdb->query($wpdb->prepare("DELETE FROM {$table} WHERE created_at < %s", $limit));
+        }
     }
 
     public static function clear_data(): bool {

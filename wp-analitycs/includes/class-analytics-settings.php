@@ -23,6 +23,7 @@ class WP_Analytics_Settings {
         return [
             'exclude_admins' => 1,
             'excluded_ips'   => '',
+            'retention_days' => 0,
         ];
     }
 
@@ -35,6 +36,7 @@ class WP_Analytics_Settings {
         $output = [];
         $output['exclude_admins'] = !empty($input['exclude_admins']) ? 1 : 0;
         $output['excluded_ips']   = !empty($input['excluded_ips']) ? sanitize_textarea_field($input['excluded_ips']) : '';
+        $output['retention_days'] = isset($input['retention_days']) ? absint($input['retention_days']) : 0;
         return $output;
     }
 

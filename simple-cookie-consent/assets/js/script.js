@@ -91,6 +91,9 @@
                     saved: true
                 };
 
+                // Visitantes que consentiram antes do cookie existir
+                syncConsentCookie(consentState);
+
                 // Atualizar checkboxes se existirem
                 if (elements.analyticsCheckbox) {
                     elements.analyticsCheckbox.checked = consentState.analytics;
@@ -332,22 +335,8 @@
             localStorage.setItem('scc_consent', JSON.stringify(consent));
             localStorage.setItem('scc_consent_timestamp', new Date().toISOString());
 
-            // Enviar via AJAX se disponível
-            if (settings.ajax_url) {
-                const data = new FormData();
-                data.append('action', 'scc_save_consent');
-                data.append('nonce', settings.nonce);
-                data.append('analytics', consent.analytics);
-                data.append('marketing', consent.marketing);
-
-                fetch(settings.ajax_url, {
-                    method: 'POST',
-                    body: data,
-                    credentials: 'same-origin'
-                }).catch(error => {
-                    console.error('Erro ao salvar consentimento no servidor:', error);
-                });
-            }
+            // Cookie lido pelo servidor para liberar o analytics
+            syncConsentCookie(consent);
 
             // Ativar/desativar scripts baseados no consentimento
             updateScripts(consent);
@@ -355,6 +344,17 @@
         } catch (error) {
             console.error('Erro ao salvar consentimento:', error);
         }
+    }
+
+    /**
+     * Grava (ou apaga) o cookie de consentimento analítico
+     */
+    function syncConsentCookie(consent) {
+        const maxAge = consent ? 60 * 60 * 24 * 180 : 0;
+        const value = consent && consent.analytics ? '1' : '0';
+        const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+
+        document.cookie = 'scc_consent_analytics=' + value + '; path=/; max-age=' + maxAge + '; SameSite=Lax' + secure;
     }
 
     /**
@@ -411,6 +411,7 @@
     function resetConsent() {
         localStorage.removeItem('scc_consent');
         localStorage.removeItem('scc_consent_timestamp');
+        syncConsentCookie(null);
         consentState = {
             necessary: true,
             analytics: false,

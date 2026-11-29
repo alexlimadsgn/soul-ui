@@ -28,6 +28,14 @@ register_activation_hook(__FILE__, function() {
     WP_Analytics_DB::create_tables();
 });
 
+// Limpeza diária conforme o prazo de retenção
+add_action('wp_analytics_cleanup', ['WP_Analytics_DB', 'purge_old_data']);
+add_action('init', function() {
+    if (!wp_next_scheduled('wp_analytics_cleanup')) {
+        wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'wp_analytics_cleanup');
+    }
+});
+
 // Inicialização dos módulos
 add_action('plugins_loaded', function() {
     WP_Analytics_Tracker::init();

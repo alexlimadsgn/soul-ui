@@ -154,33 +154,6 @@ class WP_Admin_UI_Assets {
             true
         );
 
-        wp_localize_script( 'ga-admin-script', 'ga_ajax', [
-            'ajax_url' => admin_url( 'admin-ajax.php' ),
-            'nonce'    => wp_create_nonce( 'ga_ajax_nonce' ),
-        ] );
-
-        // ── Modo de Manutenção (Color Picker e Live Preview) ───────────────
-        wp_enqueue_style(
-            'wpmc-admin-css',
-            WP_ADMIN_UI_URL . 'wp-maintenance-contacts/assets/css/admin.css',
-            [ 'wp-admin-core' ],
-            WP_ADMIN_UI_VERSION
-        );
-
-        wp_enqueue_script(
-            'wpmc-admin-js',
-            WP_ADMIN_UI_URL . 'wp-maintenance-contacts/assets/js/admin.js',
-            [ 'jquery', 'wp-admin-pjax' ],
-            WP_ADMIN_UI_VERSION,
-            true
-        );
-
-        wp_localize_script( 'wpmc-admin-js', 'wpmcData', [
-            'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
-            'nonce'    => wp_create_nonce( 'wpmc_get_ip_nonce' ),
-            'serverIp' => function_exists( 'wpmc_get_visitor_ip' ) ? wpmc_get_visitor_ip() : '',
-        ] );
-
         $screen_id = $screen ? $screen->id : '';
         $current_per_page = 20;
         if ( $screen_id ) {

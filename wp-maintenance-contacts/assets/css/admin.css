@@ -69,37 +69,6 @@
     display: inline-block !important;
 }
 
-/* Postbox Publicar / submitbox */
-#submitdiv .inside {
-    margin: 0;
-    padding: 0;
-}
-
-#submitdiv #minor-publishing {
-    padding: 10px 12px;
-}
-
-#submitdiv #misc-publishing-actions .misc-pub-section {
-    padding: 6px 0;
-    font-size: 13px;
-    color: #646970;
-}
-
-#submitdiv #misc-publishing-actions .misc-pub-section strong {
-    color: #1d2327;
-}
-
-#submitdiv #major-publishing-actions {
-    background: #f6f7f7;
-    border-top: 1px solid #dcdcde;
-    padding: 10px 12px;
-}
-
-#submitdiv #major-publishing-actions #publishing-action {
-    float: none;
-    text-align: center;
-}
-
 /* Tabelas e Formulários */
 .wpmc-admin-page .form-table {
     margin: 0;

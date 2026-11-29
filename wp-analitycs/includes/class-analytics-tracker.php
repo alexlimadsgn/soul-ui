@@ -11,23 +11,21 @@ class WP_Analytics_Tracker {
     }
 
     public static function get_client_ip(): string {
-        $headers = [
-            'HTTP_CF_CONNECTING_IP',
-            'HTTP_X_REAL_IP',
-            'HTTP_CLIENT_IP',
-            'HTTP_X_FORWARDED_FOR',
-            'REMOTE_ADDR'
-        ];
-        foreach ($headers as $h) {
-            if (!empty($_SERVER[$h])) {
-                $ips = explode(',', $_SERVER[$h]);
-                $ip = trim($ips[0]);
-                if (filter_var($ip, FILTER_VALIDATE_IP)) {
-                    return $ip;
-                }
-            }
-        }
-        return '127.0.0.1';
+        return soul_ui_get_client_ip() ?: '127.0.0.1';
+    }
+
+    /**
+     * Com o banner de cookies ativo e a categoria "Analíticos" oferecida,
+     * só registra quem aceitou essa categoria.
+     */
+    public static function has_consent(): bool {
+        $required = get_option('scc_enable_banner', 'yes') === 'yes'
+            && get_option('scc_enable_analytics', 'yes') === 'yes';
+
+        $granted = !$required
+            || (isset($_COOKIE['scc_consent_analytics']) && $_COOKIE['scc_consent_analytics'] === '1');
+
+        return (bool) apply_filters('soul_ui_analytics_has_consent', $granted);
     }
 
     public static function normalize_url(string $url): string {
@@ -54,30 +52,19 @@ class WP_Analytics_Tracker {
             return ['code' => 'LOCAL', 'name' => 'Rede Local'];
         }
 
-        if (!empty($_SERVER['HTTP_CF_IPCOUNTRY'])) {
-            return ['code' => strtoupper(sanitize_text_field($_SERVER['HTTP_CF_IPCOUNTRY'])), 'name' => ''];
-        }
-
-        $transient_key = 'wpa_geo_' . md5($ip);
-        $cached = get_transient($transient_key);
-        if ($cached !== false && is_array($cached)) {
-            return $cached;
-        }
-
-        $response = wp_remote_get("http://ip-api.com/json/{$ip}?fields=status,country,countryCode", ['timeout' => 2]);
-        if (!is_wp_error($response)) {
-            $body = json_decode(wp_remote_retrieve_body($response), true);
-            if (!empty($body) && isset($body['status']) && $body['status'] === 'success') {
-                $result = [
-                    'code' => strtoupper($body['countryCode'] ?? 'OUTRO'),
-                    'name' => $body['country'] ?? ''
-                ];
-                set_transient($transient_key, $result, DAY_IN_SECONDS * 7);
-                return $result;
+        // O IP do visitante não é enviado a terceiros. O país vem do Cloudflare,
+        // quando ele está configurado como proxy confiável.
+        $remote = $_SERVER['REMOTE_ADDR'] ?? '';
+        if (!empty($_SERVER['HTTP_CF_IPCOUNTRY']) && soul_ui_is_trusted_proxy($remote)) {
+            $code = strtoupper((string) $_SERVER['HTTP_CF_IPCOUNTRY']);
+            if (preg_match('/^[A-Z]{2}$/', $code)) {
+                return ['code' => $code, 'name' => ''];
             }
         }
 
-        return ['code' => 'OUTRO', 'name' => 'Outro'];
+        $country = apply_filters('soul_ui_analytics_country', ['code' => 'OUTRO', 'name' => 'Outro'], $ip);
+
+        return $country;
     }
 
     public static function track_page_view(): void {
@@ -86,6 +73,7 @@ class WP_Analytics_Tracker {
         if (defined('REST_REQUEST') && REST_REQUEST) return;
         if (is_admin()) return;
         if (is_404() || is_feed() || is_trackback() || is_robots() || is_favicon()) return;
+        if (!self::has_consent()) return;
 
         $req_uri = $_SERVER['REQUEST_URI'] ?? '';
         if (preg_match('#^/(admin|login|wp-login\.php|wp-admin|wp-json|wp-cron\.php|\.well-known|xmlrpc\.php)#i', $req_uri)) {
@@ -242,18 +230,15 @@ class WP_Analytics_Tracker {
         }
 
         $endpoint = esc_url_raw(rest_url('wp-analytics/v1/event'));
-        $visitor_hash = esc_js(self::get_visitor_hash());
         ?>
         <script id="wp-analytics-tracker">
         (function() {
             var endpoint = '<?php echo $endpoint; ?>';
-            var visitorHash = '<?php echo $visitor_hash; ?>';
 
             function trackEvent(payload) {
                 if (!payload || !payload.event_name) return;
                 payload.page_url = window.location.href;
                 payload.page_title = document.title;
-                payload.visitor_hash = visitorHash;
 
                 var dataStr = JSON.stringify(payload);
                 if (navigator.sendBeacon) {

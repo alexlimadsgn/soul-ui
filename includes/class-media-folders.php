@@ -251,6 +251,18 @@ class WP_Admin_UI_Media_Folders
         }
     }
 
+    /**
+     * Pastas são compartilhadas: alterar, mover ou excluir afeta arquivos de todos,
+     * por isso exige permissão de editor.
+     */
+    private static function guard_manage(): void
+    {
+        self::guard();
+        if (!current_user_can(apply_filters('wn_mf_manage_capability', 'edit_others_posts'))) {
+            wp_send_json_error(['message' => __('Apenas editores e administradores podem alterar pastas.', 'soul-ui')], 403);
+        }
+    }
+
     private static function term_id(): int
     {
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
@@ -295,7 +307,7 @@ class WP_Admin_UI_Media_Folders
 
     public static function ajax_rename(): void
     {
-        self::guard();
+        self::guard_manage();
         $id   = self::term_id();
         $name = isset($_POST['name']) ? sanitize_text_field(wp_unslash($_POST['name'])) : '';
         if ('' === $name) {
@@ -310,7 +322,7 @@ class WP_Admin_UI_Media_Folders
 
     public static function ajax_update(): void
     {
-        self::guard();
+        self::guard_manage();
         $id = self::term_id();
 
         if (isset($_POST['color'])) {
@@ -331,7 +343,7 @@ class WP_Admin_UI_Media_Folders
 
     public static function ajax_move(): void
     {
-        self::guard();
+        self::guard_manage();
         $id     = self::term_id();
         $parent = isset($_POST['parent']) ? absint($_POST['parent']) : 0;
 
@@ -349,7 +361,7 @@ class WP_Admin_UI_Media_Folders
 
     public static function ajax_delete(): void
     {
-        self::guard();
+        self::guard_manage();
         $id     = self::term_id();
         $term   = get_term($id, self::TAX);
         $parent = (int) $term->parent;

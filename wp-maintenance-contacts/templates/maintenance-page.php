@@ -17,13 +17,13 @@ if (!defined('ABSPATH')) {
     
     <?php
     // Recupera opções com fallbacks
-    $bg_start = get_option('wpmc_bg_start', '#0E2E3F');
-    $bg_end = get_option('wpmc_bg_end', '#081C27');
-    $text_primary = get_option('wpmc_text_primary', '#ffffff');
-    $text_secondary = get_option('wpmc_text_secondary', '#94a3b8');
-    $accent_color = get_option('wpmc_accent_color', '#6366f1');
-    $card_bg = get_option('wpmc_card_bg', 'rgba(15, 23, 42, 0.55)');
-    $font_family = get_option('wpmc_font_family', 'Outfit');
+    $bg_start = wpmc_get_color('wpmc_bg_start', '#0E2E3F');
+    $bg_end = wpmc_get_color('wpmc_bg_end', '#081C27');
+    $text_primary = wpmc_get_color('wpmc_text_primary', '#ffffff');
+    $text_secondary = wpmc_get_color('wpmc_text_secondary', '#94a3b8');
+    $accent_color = wpmc_get_color('wpmc_accent_color', '#6366f1');
+    $card_bg = wpmc_get_color('wpmc_card_bg', 'rgba(15, 23, 42, 0.55)');
+    $font_family = wpmc_sanitize_font(get_option('wpmc_font_family', 'Outfit'));
 
     $font_weights = '300;400;600;800';
     if ($font_family === 'Roboto') {

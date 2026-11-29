@@ -30,6 +30,10 @@ class WP_Analytics_REST {
     }
 
     public static function record_event($request) {
+        if (!WP_Analytics_Tracker::has_consent()) {
+            return rest_ensure_response(['success' => true, 'skipped' => 'no_consent']);
+        }
+
         $ip = WP_Analytics_Tracker::get_client_ip();
 
         // Rate-limit por IP
@@ -70,7 +74,8 @@ class WP_Analytics_REST {
             $device_type = 'mobile';
         }
 
-        $visitor_hash = !empty($data['visitor_hash']) ? sanitize_text_field($data['visitor_hash']) : WP_Analytics_Tracker::get_visitor_hash();
+        // Sempre calculado no servidor: o valor enviado pelo navegador é ignorado
+        $visitor_hash = WP_Analytics_Tracker::get_visitor_hash();
 
         global $wpdb;
         $table_name = WP_Analytics_DB::get_events_table();

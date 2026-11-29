@@ -5,6 +5,30 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Segurança
+- Controle de acessos nega por padrão, mapeia telas filhas ao menu pai e retira capacidades das áreas não liberadas.
+- Gravação de acessos exige a tela "Gerir Acessos" e não permite alterar o próprio acesso.
+- IP do visitante só aceita cabeçalhos de proxies confiáveis (`SOUL_UI_TRUSTED_PROXIES`).
+- Modo de manutenção bloqueia também API REST, feeds e sitemaps.
+- Cores do banner e da manutenção validadas na gravação e na saída.
+- Monaco Editor e Chart.js incluídos no plugin, sem CDN.
+- Editor: validação de caminhos, nomes de arquivo tratados como texto e checagem de sintaxe ao salvar PHP.
+- Pastas de mídia: alterar, mover e excluir exige permissão de editor.
+- Removido o arquivo `wp-analitycs.zip`.
+
+### Privacidade
+- Analytics só registra com consentimento quando o banner oferece a categoria "Analíticos".
+- O IP não é mais enviado ao `ip-api.com`; o país depende do Cloudflare ou do filtro `soul_ui_analytics_country`.
+- O banner não grava mais IP e navegador no servidor.
+- Identificador de visitante calculado no servidor e opção de retenção de dados.
+
+### Corrigido
+- Cálculo de contraste do banner.
+- Scripts e estilos dos módulos de cookies e manutenção carregam apenas nas próprias telas.
+- Tabelas do analytics não são mais verificadas a cada abertura do painel.
+
 ## [2.2.0] - 2026-09-02
 
 ### Adicionado

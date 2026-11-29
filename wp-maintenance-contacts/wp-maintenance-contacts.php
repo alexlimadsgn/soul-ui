@@ -15,19 +15,23 @@ if (!defined('ABSPATH')) {
 // Inicializa o plugin
 function wpmc_init() {
     // Registrar as configurações
-    register_setting('wpmc_settings_group', 'wpmc_active');
-    register_setting('wpmc_settings_group', 'wpmc_phone');
-    register_setting('wpmc_settings_group', 'wpmc_email');
-    register_setting('wpmc_settings_group', 'wpmc_address');
-
-    // Configurações de Design
-    register_setting('wpmc_settings_group', 'wpmc_bg_start');
-    register_setting('wpmc_settings_group', 'wpmc_bg_end');
-    register_setting('wpmc_settings_group', 'wpmc_text_primary');
-    register_setting('wpmc_settings_group', 'wpmc_text_secondary');
-    register_setting('wpmc_settings_group', 'wpmc_accent_color');
-    register_setting('wpmc_settings_group', 'wpmc_card_bg');
-    register_setting('wpmc_settings_group', 'wpmc_font_family');
+    $fields = array(
+        'wpmc_active'         => 'absint',
+        'wpmc_phone'          => 'sanitize_text_field',
+        'wpmc_email'          => 'sanitize_email',
+        'wpmc_address'        => 'sanitize_textarea_field',
+        // Configurações de Design
+        'wpmc_bg_start'       => 'soul_ui_sanitize_color',
+        'wpmc_bg_end'         => 'soul_ui_sanitize_color',
+        'wpmc_text_primary'   => 'soul_ui_sanitize_color',
+        'wpmc_text_secondary' => 'soul_ui_sanitize_color',
+        'wpmc_accent_color'   => 'soul_ui_sanitize_color',
+        'wpmc_card_bg'        => 'soul_ui_sanitize_color',
+        'wpmc_font_family'    => 'wpmc_sanitize_font',
+    );
+    foreach ($fields as $option => $callback) {
+        register_setting('wpmc_settings_group', $option, array('sanitize_callback' => $callback));
+    }
 
     // Lista de IPs permitidos
     register_setting('wpmc_settings_group', 'wpmc_allowed_ips', array(
@@ -36,9 +40,22 @@ function wpmc_init() {
 }
 add_action('admin_init', 'wpmc_init');
 
+function wpmc_sanitize_font($value) {
+    return in_array($value, array('Outfit', 'Inter', 'Poppins', 'Roboto', 'Montserrat'), true) ? $value : 'Outfit';
+}
+
+// Cor salva, sempre validada antes de ir para a tela
+function wpmc_get_color($option, $default) {
+    $color = soul_ui_sanitize_color(get_option($option, $default));
+    return $color !== '' ? $color : $default;
+}
+
 // Enfileira os scripts e estilos necessários para o Color Picker no admin
 function wpmc_admin_enqueue_scripts($hook) {
-    // Permite carregamento no admin para garantir compatibilidade direta e via PJAX
+    // Apenas na tela do módulo (páginas ?page= sempre carregam por completo)
+    if ($hook !== 'settings_page_wp-maintenance-contacts') {
+        return;
+    }
     wp_enqueue_style('wpmc-admin-css', WP_ADMIN_UI_URL . 'wp-maintenance-contacts/assets/css/admin.css', array(), WP_ADMIN_UI_VERSION);
     wp_enqueue_script('wpmc-admin-js', WP_ADMIN_UI_URL . 'wp-maintenance-contacts/assets/js/admin.js', array('jquery'), WP_ADMIN_UI_VERSION, true);
 
@@ -83,23 +100,9 @@ function wpmc_flush_ips_cache() {
 add_action('updated_option_wpmc_allowed_ips', 'wpmc_flush_ips_cache');
 add_action('added_option_wpmc_allowed_ips', 'wpmc_flush_ips_cache');
 
-// Detecta o IP real do visitante (com suporte a proxy/Cloudflare)
+// IP do visitante (cabeçalhos de proxy só valem para proxies confiáveis; ver includes/helpers.php)
 function wpmc_get_visitor_ip() {
-    $headers = array(
-        'HTTP_CF_CONNECTING_IP',
-        'HTTP_X_FORWARDED_FOR',
-        'HTTP_X_REAL_IP',
-        'REMOTE_ADDR',
-    );
-    foreach ($headers as $header) {
-        if (!empty($_SERVER[$header])) {
-            $ip = trim(explode(',', $_SERVER[$header])[0]);
-            if (filter_var($ip, FILTER_VALIDATE_IP)) {
-                return $ip;
-            }
-        }
-    }
-    return '';
+    return soul_ui_get_client_ip();
 }
 
 // Retorna o IP via AJAX (para o painel admin) — permite fallback via JS quando o servidor retorna IP local
@@ -128,12 +131,12 @@ add_action('admin_enqueue_scripts', 'wpmc_localize_admin_script', 20);
 // Renderiza a página de configurações
 function wpmc_options_page() {
     // Obter opções com fallbacks
-    $bg_start     = get_option('wpmc_bg_start', '#0E2E3F');
-    $bg_end       = get_option('wpmc_bg_end', '#081C27');
-    $text_primary = get_option('wpmc_text_primary', '#ffffff');
-    $text_secondary = get_option('wpmc_text_secondary', '#94a3b8');
-    $accent_color = get_option('wpmc_accent_color', '#6366f1');
-    $card_bg      = get_option('wpmc_card_bg', 'rgba(15, 23, 42, 0.55)');
+    $bg_start     = wpmc_get_color('wpmc_bg_start', '#0E2E3F');
+    $bg_end       = wpmc_get_color('wpmc_bg_end', '#081C27');
+    $text_primary = wpmc_get_color('wpmc_text_primary', '#ffffff');
+    $text_secondary = wpmc_get_color('wpmc_text_secondary', '#94a3b8');
+    $accent_color = wpmc_get_color('wpmc_accent_color', '#6366f1');
+    $card_bg      = wpmc_get_color('wpmc_card_bg', 'rgba(15, 23, 42, 0.55)');
     $font_family  = get_option('wpmc_font_family', 'Outfit');
     $is_active    = get_option('wpmc_active');
 
@@ -577,28 +580,35 @@ function wpmc_render_maintenance_snackbar() {
 add_action('wp_footer', 'wpmc_render_maintenance_snackbar');
 add_action('admin_footer', 'wpmc_render_maintenance_snackbar');
 
+// Indica se a requisição atual pode ver o site durante a manutenção
+function wpmc_visitor_has_access() {
+    if (!get_option('wpmc_active')) {
+        return true;
+    }
+
+    // Administradores (gerenciam opções) sempre têm acesso
+    if (is_user_logged_in() && current_user_can('manage_options')) {
+        return true;
+    }
+
+    // Verifica se o IP do visitante está na lista de permitidos
+    // Força leitura do banco ignorando o object cache para garantir
+    // que alterações em IPs sejam refletidas em tempo real
+    wp_cache_delete('wpmc_allowed_ips', 'options');
+    $allowed_ips_raw = get_option('wpmc_allowed_ips', '');
+    if (empty($allowed_ips_raw)) {
+        return false;
+    }
+
+    $allowed_list = array_filter(array_map('trim', explode("\n", $allowed_ips_raw)));
+    $visitor_ip   = wpmc_get_visitor_ip();
+
+    return $visitor_ip && in_array($visitor_ip, $allowed_list, true);
+}
+
 // Intercepta a requisição do frontend e serve o template de manutenção
 function wpmc_intercept_template($template) {
-    // Verifica se o modo de manutenção está ativo
-    if (get_option('wpmc_active')) {
-        // Ignora se o usuário logado for administrador (gerencia opções)
-        if (is_user_logged_in() && current_user_can('manage_options')) {
-            return $template;
-        }
-
-        // Verifica se o IP do visitante está na lista de permitidos
-        // Força leitura do banco ignorando o object cache para garantir
-        // que alterações em IPs sejam refletidas em tempo real
-        wp_cache_delete('wpmc_allowed_ips', 'options');
-        $allowed_ips_raw = get_option('wpmc_allowed_ips', '');
-        if (!empty($allowed_ips_raw)) {
-            $allowed_list = array_filter(array_map('trim', explode("\n", $allowed_ips_raw)));
-            $visitor_ip   = wpmc_get_visitor_ip();
-            if ($visitor_ip && in_array($visitor_ip, $allowed_list, true)) {
-                return $template;
-            }
-        }
-
+    if (!wpmc_visitor_has_access()) {
         $custom_template = plugin_dir_path(__FILE__) . 'templates/maintenance-page.php';
         if (file_exists($custom_template)) {
             // Configurar cabeçalho 503 para SEO
@@ -613,3 +623,42 @@ function wpmc_intercept_template($template) {
 }
 add_filter('template_include', 'wpmc_intercept_template', 99);
 
+// A API REST não passa pelo template: bloqueia para o público durante a manutenção
+function wpmc_block_rest($result, $server, $request) {
+    if (wp_doing_cron() || (defined('WP_CLI') && WP_CLI) || current_user_can('edit_posts') || wpmc_visitor_has_access()) {
+        return $result;
+    }
+
+    // Rotas que precisam continuar públicas (ex.: webhooks de pagamento): informe os prefixos
+    foreach ((array) apply_filters('wpmc_rest_allowed_routes', array()) as $prefix) {
+        if ($prefix !== '' && strpos($request->get_route(), $prefix) === 0) {
+            return $result;
+        }
+    }
+
+    return new WP_Error(
+        'wpmc_maintenance',
+        __('Site em manutenção.', 'wp-maintenance-contacts'),
+        array('status' => 503)
+    );
+}
+add_filter('rest_pre_dispatch', 'wpmc_block_rest', 10, 3);
+
+// Feeds e sitemaps também não passam pelo template
+function wpmc_block_feeds() {
+    if (!is_feed() && !get_query_var('sitemap') && !get_query_var('sitemap-stylesheet')) {
+        return;
+    }
+    if (wpmc_visitor_has_access()) {
+        return;
+    }
+
+    nocache_headers();
+    header('Retry-After: 3600');
+    wp_die(
+        __('Site em manutenção.', 'wp-maintenance-contacts'),
+        __('Manutenção', 'wp-maintenance-contacts'),
+        array('response' => 503)
+    );
+}
+add_action('template_redirect', 'wpmc_block_feeds', 0);

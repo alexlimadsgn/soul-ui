@@ -7,6 +7,30 @@ class WP_Admin_UI_Access
     private $table_name;
     private $original_menu = array();
     private $original_submenu = array();
+    private static $allowed_cache = array();
+
+    /**
+     * Capacidades sensíveis e as telas que as justificam. Um usuário restrito sem acesso
+     * a nenhuma delas perde a capacidade (vale também para AJAX e REST).
+     */
+    private static $guarded_caps = array(
+        'activate_plugins' => array('plugins.php'),
+        'delete_plugins'   => array('plugins.php'),
+        'update_plugins'   => array('plugins.php', 'update-core.php'),
+        'install_plugins'  => array('plugin-install.php'),
+        'edit_plugins'     => array('plugin-editor.php', 'code-editor-ide', 'code-editor-plugins'),
+        'switch_themes'    => array('themes.php'),
+        'delete_themes'    => array('themes.php'),
+        'update_themes'    => array('themes.php', 'update-core.php'),
+        'install_themes'   => array('theme-install.php', 'themes.php'),
+        'edit_themes'      => array('theme-editor.php', 'code-editor-ide', 'code-editor-themes'),
+        'update_core'      => array('update-core.php'),
+        'create_users'     => array('user-new.php'),
+        'edit_users'       => array('users.php'),
+        'delete_users'     => array('users.php'),
+        'promote_users'    => array('users.php'),
+        'remove_users'     => array('users.php'),
+    );
 
     public static function init()
     {
@@ -35,17 +59,30 @@ class WP_Admin_UI_Access
 
         // Validação de acesso direto via URL no admin_init
         add_action('admin_init', array($this, 'check_admin_page_access'));
+
+        // Bloqueio real: retira capacidades das áreas não liberadas
+        add_filter('user_has_cap', array($this, 'filter_user_capabilities'), 100, 4);
     }
 
     /**
-     * Normaliza slugs para evitar inconsistências (ex: customize.php com query args)
+     * Normaliza slugs para evitar inconsistências (ex: customize.php com query args,
+     * ou "&amp;" que o WordPress grava nos slugs de taxonomias)
      */
     public static function normalize_slug($slug)
     {
+        $slug = str_replace('&amp;', '&', (string) $slug);
         if (strpos($slug, 'customize.php') === 0) {
             return 'customize.php';
         }
         return $slug;
+    }
+
+    /**
+     * Dono do site: nunca é restringido. Padrão: usuário de ID 1.
+     */
+    public static function is_owner($user_id)
+    {
+        return (int) $user_id === (int) apply_filters('soul_ui_owner_user_id', 1);
     }
 
     /**
@@ -55,13 +92,57 @@ class WP_Admin_UI_Access
     {
         global $wpdb;
         $table_name = $wpdb->prefix . 'user_menu_access';
+        $user_id = (int) $user_id;
+        $cache_key = $table_name . ':' . $user_id;
 
-        $allowed = $wpdb->get_col($wpdb->prepare(
-            "SELECT menu_slug FROM {$table_name} WHERE user_id = %d",
-            $user_id
-        ));
+        if (!isset(self::$allowed_cache[$cache_key])) {
+            $allowed = $wpdb->get_col($wpdb->prepare(
+                "SELECT menu_slug FROM {$table_name} WHERE user_id = %d",
+                $user_id
+            ));
 
-        return is_array($allowed) ? $allowed : array();
+            self::$allowed_cache[$cache_key] = is_array($allowed)
+                ? array_map(array(__CLASS__, 'normalize_slug'), $allowed)
+                : array();
+        }
+
+        return self::$allowed_cache[$cache_key];
+    }
+
+    /**
+     * Indica se o usuário tem alguma restrição de acesso configurada
+     */
+    public static function is_restricted($user_id)
+    {
+        return $user_id > 0 && !self::is_owner($user_id) && !empty(self::get_user_allowed_menus($user_id));
+    }
+
+    /**
+     * Retira capacidades sensíveis de usuários restritos
+     */
+    public function filter_user_capabilities($allcaps, $caps, $args, $user)
+    {
+        $guarded = array_intersect((array) $caps, array_keys(self::$guarded_caps));
+        if (empty($guarded) || empty($user->ID) || !self::is_restricted((int) $user->ID)) {
+            return $allcaps;
+        }
+
+        $allowed_menus = self::get_user_allowed_menus($user->ID);
+
+        foreach ($guarded as $cap) {
+            $granted = false;
+            foreach (self::$guarded_caps[$cap] as $slug) {
+                if (self::is_menu_allowed_for_request($slug, $allowed_menus)) {
+                    $granted = true;
+                    break;
+                }
+            }
+            if (!$granted) {
+                $allcaps[$cap] = false;
+            }
+        }
+
+        return $allcaps;
     }
 
     /**
@@ -99,8 +180,8 @@ class WP_Admin_UI_Access
             $user_id = get_current_user_id();
         }
 
-        // Administrador principal (ID 1) sempre tem acesso total
-        if ($user_id === 1) {
+        // O dono do site sempre tem acesso total
+        if (self::is_owner($user_id)) {
             return true;
         }
 
@@ -157,15 +238,11 @@ class WP_Admin_UI_Access
     /**
      * Verifica se o acesso a um slug requisitado via URL é permitido
      */
-    private static function is_menu_allowed_for_request($slug, $user_id, $allowed_menus)
+    private static function is_menu_allowed_for_request($slug, $allowed_menus)
     {
         $norm_slug = self::normalize_slug($slug);
 
         if (in_array($norm_slug, $allowed_menus, true)) {
-            return true;
-        }
-
-        if (in_array('parent:' . $norm_slug, $allowed_menus, true)) {
             return true;
         }
 
@@ -178,7 +255,25 @@ class WP_Admin_UI_Access
             }
         }
 
-        return false;
+        if (!in_array('parent:' . $norm_slug, $allowed_menus, true)) {
+            return false;
+        }
+
+        // Nos menus nativos, a tela do menu pai tem um item próprio na lista. Se há
+        // submenus gravados e esse item ficou desmarcado, marcar o grupo não a libera.
+        $has_own_child = preg_match(
+            '/^(index|edit|upload|themes|plugins|users|tools|options-general|edit-comments)\.php(\?|$)/',
+            $norm_slug
+        );
+        if ($has_own_child) {
+            foreach ($allowed_menus as $allowed) {
+                if (strpos($allowed, $norm_slug . '::') === 0) {
+                    return false; // "slug::slug" já teria sido aceito acima
+                }
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -354,7 +449,13 @@ class WP_Admin_UI_Access
                     </div>
                 </div>
 
-                <?php if ($selected_user > 0) : ?>
+                <?php if ($selected_user > 0 && $selected_user === get_current_user_id()) : ?>
+                <div class="ga-empty-state">
+                    <span class="dashicons dashicons-lock"></span>
+                    <p><?php _e('Você não pode alterar o seu próprio acesso.', 'admin-ui'); ?></p>
+                </div>
+
+                <?php elseif ($selected_user > 0) : ?>
 
                 <form id="ga-menu-access-form">
                     <input type="hidden" name="user_id" value="<?php echo esc_attr($selected_user); ?>">
@@ -475,16 +576,39 @@ class WP_Admin_UI_Access
      */
     public function ajax_save_user_menu_access()
     {
+        // Nonce próprio, impresso apenas na tela "Gerir Acessos"
         check_ajax_referer('ga_ajax_nonce', 'nonce');
 
-        if (!current_user_can('manage_options')) {
-            wp_die('Permissão negada');
+        $current_id = get_current_user_id();
+
+        // admin-ajax.php não passa pela checagem de menus: conferir aqui
+        if (
+            !current_user_can('manage_options')
+            || (self::is_restricted($current_id)
+                && !self::is_menu_allowed_for_request('gerir-acessos', self::get_user_allowed_menus($current_id)))
+        ) {
+            wp_send_json_error(array('message' => __('Permissão negada.', 'admin-ui')), 403);
         }
 
         global $wpdb;
 
-        $user_id = intval($_POST['user_id']);
-        $menus = isset($_POST['menus']) ? array_map('sanitize_text_field', $_POST['menus']) : array();
+        $user_id = isset($_POST['user_id']) ? absint($_POST['user_id']) : 0;
+
+        if (!$user_id || !get_userdata($user_id)) {
+            wp_send_json_error(array('message' => __('Usuário inválido.', 'admin-ui')), 400);
+        }
+
+        if ($user_id === $current_id) {
+            wp_send_json_error(array('message' => __('Você não pode alterar o seu próprio acesso.', 'admin-ui')), 403);
+        }
+
+        $menus = isset($_POST['menus']) ? wp_unslash($_POST['menus']) : array();
+
+        if (!is_array($menus)) {
+            wp_send_json_error(array('message' => __('Dados inválidos.', 'admin-ui')), 400);
+        }
+
+        $menus = array_unique(array_filter(array_map('sanitize_text_field', array_filter($menus, 'is_string'))));
 
         // Remover acessos antigos
         $wpdb->delete($this->table_name, array('user_id' => $user_id), array('%d'));
@@ -503,6 +627,8 @@ class WP_Admin_UI_Access
                 array('%d', '%s', '%s')
             );
         }
+
+        self::$allowed_cache = array();
 
         wp_send_json_success(array(
             'message' => __('Acessos salvos com sucesso!', 'admin-ui')
@@ -531,13 +657,13 @@ class WP_Admin_UI_Access
             $raw_slug = $c;
         }
 
-        foreach ($menu as $item) {
+        foreach ((array) $menu as $item) {
             if (self::normalize_slug($item[2]) === self::normalize_slug($raw_slug)) {
                 return wp_strip_all_tags($item[0]);
             }
         }
 
-        foreach ($submenu as $parent => $items) {
+        foreach ((array) $submenu as $parent => $items) {
             foreach ($items as $item) {
                 if (self::normalize_slug($item[2]) === self::normalize_slug($raw_slug)) {
                     return wp_strip_all_tags($item[0]);
@@ -560,8 +686,8 @@ class WP_Admin_UI_Access
 
         $user_id = get_current_user_id();
 
-        // NUNCA filtrar o administrador principal (ID 1)
-        if ($user_id === 1) {
+        // NUNCA filtrar o dono do site
+        if (self::is_owner($user_id)) {
             return;
         }
 
@@ -636,78 +762,217 @@ class WP_Admin_UI_Access
     }
 
     /**
-     * Identifica os slugs de menus candidatos associados à requisição atual do admin
+     * Lê um parâmetro textual da requisição (arrays são ignorados)
+     */
+    private static function request_value($source, $key)
+    {
+        return (isset($source[$key]) && is_string($source[$key])) ? wp_unslash($source[$key]) : '';
+    }
+
+    /**
+     * Slugs da listagem e da tela "Adicionar" de um tipo de conteúdo
+     */
+    private static function post_type_slugs($post_type)
+    {
+        if ($post_type === 'attachment') {
+            return array('upload.php');
+        }
+        if ($post_type === '' || $post_type === 'post') {
+            return array('edit.php', 'post-new.php');
+        }
+        return array('edit.php?post_type=' . $post_type, 'post-new.php?post_type=' . $post_type);
+    }
+
+    /**
+     * Slugs aceitos para uma página registrada por plugin (?page=)
+     */
+    private function plugin_page_slugs($page)
+    {
+        global $pagenow, $_parent_pages;
+
+        $page = plugin_basename($page);
+        $slugs = array($page, 'admin.php?page=' . $page, $pagenow . '?page=' . $page);
+
+        $path = self::request_value($_GET, 'path');
+        if ($path !== '') {
+            $slugs[] = $page . '&path=' . $path;
+        }
+
+        // Tela filha sem item próprio no menu: vale o acesso ao menu pai
+        if (!array_intersect($slugs, $this->get_all_original_slugs()) && !empty($_parent_pages[$page])) {
+            $slugs[] = $_parent_pages[$page];
+        }
+
+        return $slugs;
+    }
+
+    /**
+     * options.php: só aceita a gravação de um grupo de opções ligado a uma tela liberada.
+     * O nonce de cada grupo é conferido em seguida pelo próprio WordPress.
+     */
+    private static function options_save_slugs()
+    {
+        $group = self::request_value($_REQUEST, 'option_page');
+
+        if (self::request_value($_REQUEST, 'action') !== 'update' || $group === '' || $group === 'options') {
+            return array();
+        }
+
+        if (in_array($group, array('general', 'writing', 'reading', 'discussion', 'media'), true)) {
+            return array('options-' . $group . '.php');
+        }
+
+        // Grupo de plugin: a tela de origem precisa estar liberada
+        $referer = self::request_value($_REQUEST, '_wp_http_referer');
+        $query = array();
+        parse_str((string) parse_url($referer, PHP_URL_QUERY), $query);
+
+        if (!empty($query['page']) && is_string($query['page'])) {
+            return array($query['page']);
+        }
+
+        $file = basename((string) parse_url($referer, PHP_URL_PATH));
+
+        return ($file === '' || $file === 'options.php') ? array() : array($file);
+    }
+
+    /**
+     * Identifica os slugs de menu que liberam a requisição atual do admin.
+     * Cada tela considera apenas os parâmetros que o WordPress realmente usa nela.
+     * Lista vazia = acesso negado.
      */
     private function get_current_request_slugs()
     {
         global $pagenow;
-        
-        $slugs_to_check = array();
-        
+
         if (isset($_GET['page'])) {
-            $slugs_to_check[] = sanitize_text_field($_GET['page']);
-            return $slugs_to_check;
+            $page = self::request_value($_GET, 'page');
+            return $page === '' ? array() : $this->plugin_page_slugs($page);
         }
-        
-        if ($pagenow === 'post.php' || $pagenow === 'revision.php') {
-            $post_id = 0;
-            if (isset($_GET['post'])) {
-                $post_id = intval($_GET['post']);
-            } elseif (isset($_POST['post_ID'])) {
-                $post_id = intval($_POST['post_ID']);
-            }
-            
-            $post_type = 'post';
-            if ($post_id > 0) {
-                $post_type = get_post_type($post_id);
-            } elseif (isset($_GET['post_type'])) {
-                $post_type = sanitize_text_field($_GET['post_type']);
-            }
-            
-            if ($post_type === 'post') {
-                $slugs_to_check[] = 'edit.php';
-                $slugs_to_check[] = 'post-new.php';
-            } else {
-                $slugs_to_check[] = 'edit.php?post_type=' . $post_type;
-                $slugs_to_check[] = 'post-new.php?post_type=' . $post_type;
-            }
-            return $slugs_to_check;
-        }
-        
-        if ($pagenow === 'edit-tags.php' || $pagenow === 'term.php') {
-            $taxonomy = isset($_GET['taxonomy']) ? sanitize_text_field($_GET['taxonomy']) : '';
-            $post_type = isset($_GET['post_type']) ? sanitize_text_field($_GET['post_type']) : '';
-            
-            if (!empty($taxonomy)) {
-                $slug = 'edit-tags.php?taxonomy=' . $taxonomy;
-                if (!empty($post_type) && $post_type !== 'post') {
-                    $slug .= '&post_type=' . $post_type;
+
+        $post_type = self::request_value($_REQUEST, 'post_type');
+
+        switch ($pagenow) {
+            case 'post.php':
+            case 'revision.php':
+                if ($pagenow === 'post.php') {
+                    $post_id = intval(self::request_value($_GET, 'post'));
+                    if (!$post_id) {
+                        $post_id = intval(self::request_value($_POST, 'post_ID'));
+                    }
+                    if (!$post_id) {
+                        if (self::request_value($_REQUEST, 'action') === 'post-quickdraft-save') {
+                            return array('index.php');
+                        }
+                        return self::post_type_slugs($post_type);
+                    }
+                } else {
+                    $post_id = 0;
+                    foreach (array('revision', 'to', 'from') as $key) {
+                        if (!$post_id) {
+                            $post_id = intval(self::request_value($_REQUEST, $key));
+                        }
+                    }
                 }
-                $slugs_to_check[] = $slug;
-            }
-            return $slugs_to_check;
+
+                $post = $post_id ? get_post($post_id) : null;
+                if ($post && $post->post_type === 'revision') {
+                    $post = get_post($post->post_parent);
+                }
+                return $post ? self::post_type_slugs($post->post_type) : array();
+
+            case 'edit.php':
+                return array(self::post_type_slugs($post_type)[0]);
+
+            case 'post-new.php':
+                $slugs = self::post_type_slugs($post_type);
+                // Tipos sem item "Adicionar" no menu dependem do acesso à listagem
+                return in_array($slugs[1], $this->get_all_original_slugs(), true) ? array($slugs[1]) : $slugs;
+
+            case 'edit-tags.php':
+            case 'term.php':
+                $taxonomy = self::request_value($_REQUEST, 'taxonomy');
+                if ($taxonomy === '') {
+                    $taxonomy = 'post_tag';
+                }
+                $base = 'edit-tags.php?taxonomy=' . $taxonomy;
+                if ($post_type !== '') {
+                    return array($post_type === 'post' ? $base : $base . '&post_type=' . $post_type);
+                }
+                $slugs = array($base);
+                $object = get_taxonomy($taxonomy);
+                if ($object) {
+                    foreach ((array) $object->object_type as $type) {
+                        $slugs[] = $base . '&post_type=' . $type;
+                    }
+                }
+                return $slugs;
+
+            case 'user-edit.php':
+                $edited = intval(self::request_value($_REQUEST, 'user_id'));
+                return ($edited === get_current_user_id()) ? array('profile.php') : array('users.php');
+
+            case 'authorize-application.php':
+                return array('profile.php');
+
+            case 'media.php':
+                return array('upload.php');
+
+            case 'media-upload.php':
+                return array('upload.php', 'media-new.php');
+
+            case 'comment.php':
+                return array('edit-comments.php');
+
+            case 'link.php':
+                return array('link-manager.php');
+
+            case 'link-add.php':
+                return array('link-add.php', 'link-manager.php');
+
+            case 'plugin-install.php':
+                // O modal "Ver detalhes" também é aberto pela lista de plugins
+                return self::request_value($_GET, 'tab') === 'plugin-information'
+                    ? array('plugin-install.php', 'plugins.php', 'update-core.php')
+                    : array('plugin-install.php');
+
+            case 'update.php':
+                $actions = array(
+                    'install-plugin'                 => array('plugin-install.php'),
+                    'upload-plugin'                  => array('plugin-install.php'),
+                    'upload-plugin-cancel-overwrite' => array('plugin-install.php'),
+                    'activate-plugin'                => array('plugins.php', 'plugin-install.php'),
+                    'upgrade-plugin'                 => array('plugins.php', 'update-core.php'),
+                    'update-selected'                => array('plugins.php', 'update-core.php'),
+                    'install-theme'                  => array('theme-install.php'),
+                    'upload-theme'                   => array('theme-install.php', 'themes.php'),
+                    'upload-theme-cancel-overwrite'  => array('theme-install.php', 'themes.php'),
+                    'upgrade-theme'                  => array('themes.php', 'update-core.php'),
+                    'update-selected-themes'         => array('themes.php', 'update-core.php'),
+                );
+                $action = self::request_value($_GET, 'action');
+                return isset($actions[$action]) ? $actions[$action] : array();
+
+            case 'options.php':
+                return self::options_save_slugs();
+
+            case 'admin.php':
+                if (isset($_GET['import'])) {
+                    return array('import.php');
+                }
+                // Ações de plugins sobre um conteúdo (ex.: duplicar post)
+                $post_id = intval(self::request_value($_REQUEST, 'post'));
+                $type = $post_id ? get_post_type($post_id) : false;
+                return $type ? self::post_type_slugs($type) : array();
+
+            default:
+                return array((string) $pagenow);
         }
-        
-        $current_slug = $pagenow;
-        
-        $query_params = array();
-        if (isset($_GET['post_type'])) {
-            $query_params['post_type'] = sanitize_text_field($_GET['post_type']);
-        }
-        if (isset($_GET['taxonomy'])) {
-            $query_params['taxonomy'] = sanitize_text_field($_GET['taxonomy']);
-        }
-        
-        if (!empty($query_params)) {
-            $current_slug .= '?' . http_build_query($query_params);
-        }
-        
-        $slugs_to_check[] = $current_slug;
-        return $slugs_to_check;
     }
 
     /**
-     * Valida o acesso direto via URL às páginas de menu do painel administrativo
+     * Valida o acesso direto via URL às telas do painel administrativo.
+     * Usuários restritos têm o acesso negado por padrão.
      */
     public function check_admin_page_access()
     {
@@ -716,59 +981,37 @@ class WP_Admin_UI_Access
         }
 
         global $pagenow;
-        
-        $whitelist = array(
-            'admin-ajax.php',
-            'admin-post.php',
-            'async-upload.php',
-        );
 
-        if (in_array($pagenow, $whitelist)) {
+        // Pontos de entrada sem tela: cada ação faz a própria verificação
+        if (in_array($pagenow, array('admin-ajax.php', 'admin-post.php', 'async-upload.php'), true)) {
+            return;
+        }
+
+        // Páginas informativas (com ?page= continuam sendo verificadas)
+        $info_pages = array('about.php', 'credits.php', 'freedoms.php', 'privacy.php', 'contribute.php');
+        if (in_array($pagenow, $info_pages, true) && !isset($_GET['page'])) {
             return;
         }
 
         $user_id = get_current_user_id();
 
-        if ($user_id === 1) {
+        if (!self::is_restricted($user_id)) {
             return;
         }
 
         $allowed_menus = self::get_user_allowed_menus($user_id);
+        $request_slugs = apply_filters('soul_ui_required_menu_slugs', $this->get_current_request_slugs(), $pagenow);
 
-        if (empty($allowed_menus)) {
-            return;
-        }
-
-        $request_slugs = $this->get_current_request_slugs();
-        $original_slugs = $this->get_all_original_slugs();
-
-        $is_registered_menu = false;
-        $has_permission = false;
-
-        foreach ($request_slugs as $slug) {
-            $norm_slug = self::normalize_slug($slug);
-
-            foreach ($original_slugs as $orig) {
-                $norm_orig = self::normalize_slug($orig);
-                if ($norm_slug === $norm_orig) {
-                    $is_registered_menu = true;
-                    if (self::is_menu_allowed_for_request($norm_slug, $user_id, $allowed_menus)) {
-                        $has_permission = true;
-                        break 2;
-                    }
-                }
+        foreach ((array) $request_slugs as $slug) {
+            if (self::is_menu_allowed_for_request($slug, $allowed_menus)) {
+                return;
             }
         }
 
-        if ($is_registered_menu && !$has_permission) {
-            wp_die(
-                __('Você não tem permissão para acessar esta página.', 'admin-ui'),
-                __('Acesso Negado', 'admin-ui'),
-                array('response' => 403)
-            );
-        }
+        wp_die(
+            __('Você não tem permissão para acessar esta página.', 'admin-ui'),
+            __('Acesso Negado', 'admin-ui'),
+            array('response' => 403)
+        );
     }
 }
-
-
-

@@ -29,10 +29,10 @@ class WP_Analytics_Admin {
             return;
         }
 
-        // Chart.js CDN leve para os gráficos nativos
+        // Chart.js (incluído no plugin) para os gráficos nativos
         wp_enqueue_script(
             'chartjs',
-            'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
+            WP_ANALYTICS_PLUGIN_URL . 'assets/vendor/chart.js/chart.umd.js',
             [],
             '4.4.1',
             false // no <head>, para o PJAX do Soul UI conseguir carregar
@@ -540,6 +540,14 @@ class WP_Analytics_Admin {
                                     <?php _e('Insira um endereço IP por linha para ignorar do rastreamento (ex: o IP do seu escritório).', 'wp-analytics'); ?><br />
                                     <?php printf(__('Seu endereço IP atual detectado é: <code>%s</code>', 'wp-analytics'), esc_html($client_ip)); ?>
                                 </p>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row"><label for="retention_days"><?php _e('Retenção dos Dados (dias)', 'wp-analytics'); ?></label></th>
+                            <td>
+                                <input name="<?php echo WP_Analytics_Settings::OPTION_KEY; ?>[retention_days]" type="number" min="0" id="retention_days" class="small-text" value="<?php echo esc_attr($settings['retention_days']); ?>" />
+                                <p class="description"><?php _e('Registros mais antigos são apagados uma vez por dia. Use 0 para manter tudo.', 'wp-analytics'); ?></p>
                             </td>
                         </tr>
                     </table>

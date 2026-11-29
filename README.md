@@ -11,7 +11,7 @@ Plugin WordPress que transforma o painel administrativo em uma interface moderna
 
 - **Interface moderna** — sidebar, admin bar, dashboard, tabelas e tela de login redesenhadas.
 - **Controle de acessos** — gerenciamento de permissões e visibilidade de menus por usuário/função.
-- **Segurança** — reforços de segurança para o painel e o login.
+- **Ajustes do painel** — editor de blocos desativado, limpeza de menus e do rodapé.
 - **Pastas de mídia** — organização da biblioteca de mídia em pastas.
 - **Editor Monaco** — IDE para temas e plugins com árvore de arquivos, upload, download em ZIP e proteção contra *path traversal*.
 - **WP Analytics** — rastreamento leve de pageviews e eventos (`data-track`), com painel de métricas e gráficos.
@@ -22,6 +22,33 @@ Plugin WordPress que transforma o painel administrativo em uma interface moderna
 
 - WordPress 6.0 ou superior
 - PHP 7.4 ou superior
+
+## Segurança e configuração
+
+### Sites atrás de proxy ou Cloudflare
+
+O IP do visitante vem de `REMOTE_ADDR`. Se o site usa proxy reverso ou CDN, declare no `wp-config.php` os proxies confiáveis (IPs ou faixas CIDR); sem isso, a lista de IPs da manutenção e o analytics enxergam o IP do proxy.
+
+```php
+define('SOUL_UI_TRUSTED_PROXIES', '173.245.48.0/20, 103.21.244.0/22'); // use a lista completa do seu proxy
+define('SOUL_UI_PROXY_HEADER', 'HTTP_CF_CONNECTING_IP');               // Cloudflare; padrão: HTTP_X_FORWARDED_FOR
+```
+
+### Modo de manutenção
+
+A API REST, os feeds e os sitemaps ficam bloqueados para o público. Para manter uma rota aberta (ex.: webhook de pagamento):
+
+```php
+add_filter('wpmc_rest_allowed_routes', fn($routes) => array_merge($routes, ['/meu-plugin/v1/webhook']));
+```
+
+### Controle de acessos
+
+Usuários com restrição só abrem as telas liberadas e perdem as capacidades de plugins, temas, atualizações e usuários das áreas não liberadas. Um usuário sem nenhum item salvo tem acesso total, e o usuário de ID 1 (filtro `soul_ui_owner_user_id`) nunca é restringido. Isso não substitui os papéis do WordPress: um administrador restrito mantém `manage_options`.
+
+### Desinstalação
+
+Os dados são mantidos. Para apagar as tabelas e opções de acessos, analytics, cookies e manutenção ao excluir o plugin, defina antes `define('SOUL_UI_REMOVE_DATA', true);`.
 
 ## Instalação
 

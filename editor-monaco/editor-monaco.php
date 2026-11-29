@@ -112,8 +112,6 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
                 'appearance_page_code-editor-ide',
                 'plugins_page_code-editor-plugins'
             ], true)) {
-                echo '<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>' . "\n";
-                echo '<link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">' . "\n";
                 echo '<link rel="preconnect" href="https://fonts.googleapis.com">' . "\n";
                 echo '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
             }
@@ -167,11 +165,75 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
             return $plugins_data;
         }
 
+        /** Caminho igual à base ou dentro dela (compara com o separador: "tema" não inclui "tema-2"). */
+        private static function is_inside(string $path, string $base): bool {
+            return $path === $base || strpos($path, rtrim($base, '/\\') . DIRECTORY_SEPARATOR) === 0;
+        }
+
+        /**
+         * Converte um caminho relativo enviado pelo navegador em um caminho dentro do alvo.
+         * O arquivo pode ainda não existir; retorna false se sair do diretório permitido.
+         */
+        public static function resolve_path(array $target, string $relative) {
+            $relative = trim(str_replace('\\', '/', $relative), '/');
+            if ($relative === '' || strpos($relative, "\0") !== false) {
+                return false;
+            }
+
+            $parts = [];
+            foreach (explode('/', $relative) as $part) {
+                if ($part === '' || $part === '.') {
+                    continue;
+                }
+                // ".." sobe de diretório; ":" indica unidade ou fluxo alternativo no Windows
+                if (rtrim($part, ' .') === '' || strpos($part, ':') !== false) {
+                    return false;
+                }
+                $parts[] = $part;
+            }
+            if (empty($parts)) {
+                return false;
+            }
+
+            // Plugin de arquivo único: só o próprio arquivo é acessível
+            if (!$target['is_dir']) {
+                return (count($parts) === 1 && $parts[0] === basename($target['path'])) ? $target['path'] : false;
+            }
+
+            $base = $target['path'];
+            $path = $base . DIRECTORY_SEPARATOR . implode(DIRECTORY_SEPARATOR, $parts);
+
+            // Confere o destino real (links simbólicos) do trecho que já existe
+            $existing = $path;
+            while (!file_exists($existing) && !is_link($existing)) {
+                $existing = dirname($existing);
+            }
+            $real = realpath($existing);
+            if ($real === false || !self::is_inside($real, $base)) {
+                return false;
+            }
+
+            return $existing === $path ? $real : $path;
+        }
+
+        /** Valida a sintaxe de um arquivo PHP sem executá-lo. Retorna a mensagem de erro ou ''. */
+        public static function php_syntax_error(string $code): string {
+            try {
+                token_get_all($code, TOKEN_PARSE);
+            } catch (\ParseError $e) {
+                return sprintf('%s (linha %d)', $e->getMessage(), $e->getLine());
+            }
+            return '';
+        }
+
         public static function resolve_target_root(string $type, string $slug) {
             $type = ($type === 'plugin') ? 'plugin' : 'theme';
             $slug = sanitize_text_field(wp_unslash($slug));
-            $slug = str_replace(['../', '..\\', './', '.\\'], '', $slug);
             $slug = trim($slug, '/\\');
+
+            if ($slug !== '' && validate_file($slug) !== 0) {
+                return false;
+            }
 
             if ($type === 'plugin') {
                 if (!current_user_can('edit_plugins')) {
@@ -192,7 +254,7 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
                 }
 
                 $target_path = realpath(WP_PLUGIN_DIR . DIRECTORY_SEPARATOR . $slug);
-                if ($target_path === false || strpos($target_path, $plugin_dir_root) !== 0) {
+                if ($target_path === false || $target_path === $plugin_dir_root || !self::is_inside($target_path, $plugin_dir_root)) {
                     return false;
                 }
 
@@ -222,7 +284,7 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
                 $theme_dir = realpath($theme->get_stylesheet_directory());
                 $theme_root = realpath(get_theme_root());
 
-                if (!$theme_dir || !$theme_root || strpos($theme_dir, $theme_root) !== 0) {
+                if (!$theme_dir || !$theme_root || $theme_dir === $theme_root || !self::is_inside($theme_dir, $theme_root)) {
                     return false;
                 }
 
@@ -281,7 +343,7 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
             // Loader do Monaco Editor
             wp_enqueue_script(
                 'monaco-editor-loader',
-                'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.39.0/min/vs/loader.min.js',
+                plugins_url('assets/vendor/monaco/vs/loader.js', __FILE__),
                 [],
                 '0.39.0',
                 true
@@ -292,12 +354,13 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
                 'ide-editor-script',
                 plugins_url('assets/js/editor.js', __FILE__),
                 ['jquery', 'monaco-editor-loader'],
-                '2.1.0',
+                '2.1.1',
                 true
             );
 
             wp_localize_script('ide-editor-script', 'ide_params', [
                 'ajax_url'            => admin_url('admin-ajax.php'),
+                'monaco_path'         => plugins_url('assets/vendor/monaco/vs', __FILE__),
                 'nonce'               => wp_create_nonce('code-editor-nonce'),
                 'download_nonce'      => wp_create_nonce('ide-download-zip-nonce'),
                 'current_type'        => $target_info ? $target_info['type'] : 'theme',
@@ -418,13 +481,11 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
             }
 
             $file_path = sanitize_text_field(wp_unslash($_POST['file_path']));
-            $file_path = str_replace(['../', '..\\'], '', $file_path);
             $file_path = ltrim($file_path, '/\\');
 
-            $base_dir = $target['is_dir'] ? $target['path'] : dirname($target['path']);
-            $requested_file = realpath($base_dir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $file_path));
+            $requested_file = self::resolve_path($target, $file_path);
 
-            if ($requested_file === false || strpos($requested_file, $base_dir) !== 0) {
+            if ($requested_file === false || !file_exists($requested_file)) {
                 wp_send_json_error(['message' => __('Acesso não autorizado ou arquivo inexistente.', 'code-editor')]);
             }
 
@@ -459,22 +520,12 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
             }
 
             $file_path = sanitize_text_field(wp_unslash($_POST['file_path']));
-            $file_path = str_replace(['../', '..\\'], '', $file_path);
             $file_path = ltrim($file_path, '/\\');
 
-            $base_dir = $target['is_dir'] ? $target['path'] : dirname($target['path']);
-            $target_file = realpath($base_dir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $file_path));
+            $target_file = self::resolve_path($target, $file_path);
 
-            if ($target_file === false) {
-                $parent_dir = realpath(dirname($base_dir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $file_path)));
-                if ($parent_dir === false || strpos($parent_dir, $base_dir) !== 0) {
-                    wp_send_json_error(['message' => __('Caminho de arquivo inválido.', 'code-editor')]);
-                }
-                $target_file = $parent_dir . DIRECTORY_SEPARATOR . basename($file_path);
-            } else {
-                if (strpos($target_file, $base_dir) !== 0) {
-                    wp_send_json_error(['message' => __('Acesso não autorizado fora do diretório permitido.', 'code-editor')]);
-                }
+            if ($target_file === false || !is_dir(dirname($target_file))) {
+                wp_send_json_error(['message' => __('Caminho de arquivo inválido.', 'code-editor')]);
             }
 
             if (is_dir($target_file)) {
@@ -482,6 +533,14 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
             }
 
             $content = isset($_POST['content']) ? wp_unslash($_POST['content']) : '';
+
+            if (preg_match('/\.(php\d?|phtml)$/i', $target_file)) {
+                $syntax_error = self::php_syntax_error($content);
+                if ($syntax_error !== '') {
+                    wp_send_json_error(['message' => sprintf(__('Arquivo não salvo: erro de sintaxe PHP. %s', 'code-editor'), $syntax_error)]);
+                }
+            }
+
             $written = file_put_contents($target_file, $content);
 
             if ($written === false) {
@@ -529,6 +588,9 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
 
                 foreach ($iterator as $file) {
                     $file_path = $file->getRealPath();
+                    if ($file_path === false || !self::is_inside($file_path, $target_dir)) {
+                        continue;
+                    }
                     $relative  = substr($file_path, strlen($target_dir) + 1);
                     $relative  = str_replace(DIRECTORY_SEPARATOR, '/', $relative);
 
@@ -587,18 +649,15 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
             }
 
             $file_path = sanitize_text_field(wp_unslash($_POST['file_path']));
-            $file_path = str_replace(['../', '..\\'], '', $file_path);
             $file_path = ltrim($file_path, '/\\');
 
-            $base_dir = $target['path'];
-            $target_file = $base_dir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $file_path);
+            $target_file = self::resolve_path($target, $file_path);
 
-            $parent_dir = dirname($target_file);
-            $real_parent = realpath($parent_dir);
-
-            if ($real_parent !== false && strpos($real_parent, $base_dir) !== 0) {
+            if ($target_file === false) {
                 wp_send_json_error(['message' => __('Caminho fora do diretório permitido.', 'code-editor')]);
             }
+
+            $parent_dir = dirname($target_file);
 
             if (file_exists($target_file)) {
                 wp_send_json_error(['message' => __('O arquivo já existe.', 'code-editor')]);
@@ -636,11 +695,13 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
             }
 
             $dir_path = sanitize_text_field(wp_unslash($_POST['dir_path']));
-            $dir_path = str_replace(['../', '..\\'], '', $dir_path);
             $dir_path = ltrim($dir_path, '/\\');
 
-            $base_dir = $target['path'];
-            $target_dir = $base_dir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $dir_path);
+            $target_dir = self::resolve_path($target, $dir_path);
+
+            if ($target_dir === false) {
+                wp_send_json_error(['message' => __('Caminho fora do diretório permitido.', 'code-editor')]);
+            }
 
             if (is_dir($target_dir)) {
                 wp_send_json_error(['message' => __('A pasta já existe.', 'code-editor')]);
@@ -669,17 +730,10 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
             }
 
             $destination = isset($_POST['destination_path']) ? sanitize_text_field(wp_unslash($_POST['destination_path'])) : '';
-            $destination = str_replace(['../', '..\\'], '', $destination);
-            $destination = ltrim($destination, '/\\');
+            $destination = trim($destination, '/\\');
 
-            $base_dir = $target['path'];
-            $target_dir = $base_dir;
-            if (!empty($destination)) {
-                $target_dir .= DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $destination);
-            }
-
-            $target_dir = realpath($target_dir);
-            if ($target_dir === false || strpos($target_dir, $base_dir) !== 0) {
+            $target_dir = $destination === '' ? $target['path'] : self::resolve_path($target, $destination);
+            if ($target_dir === false || !is_dir($target_dir)) {
                 wp_send_json_error(['message' => __('Diretório de destino inválido.', 'code-editor')]);
             }
 
@@ -694,9 +748,9 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
                 }
 
                 $file_name = sanitize_file_name($files['name'][$i]);
-                $target_file = $target_dir . DIRECTORY_SEPARATOR . $file_name;
+                $target_file = self::resolve_path($target, ($destination === '' ? '' : $destination . '/') . $file_name);
 
-                if (move_uploaded_file($files['tmp_name'][$i], $target_file)) {
+                if ($target_file !== false && move_uploaded_file($files['tmp_name'][$i], $target_file)) {
                     $uploaded_count++;
                 } else {
                     $errors[] = sprintf(__('Falha ao gravar arquivo %s.', 'code-editor'), $files['name'][$i]);
@@ -732,13 +786,11 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
             }
 
             $file_path = sanitize_text_field(wp_unslash($_GET['file_path']));
-            $file_path = str_replace(['../', '..\\'], '', $file_path);
             $file_path = ltrim($file_path, '/\\');
 
-            $base_dir = $target['is_dir'] ? $target['path'] : dirname($target['path']);
-            $target_file = realpath($base_dir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $file_path));
+            $target_file = self::resolve_path($target, $file_path);
 
-            if ($target_file === false || strpos($target_file, $base_dir) !== 0 || is_dir($target_file)) {
+            if ($target_file === false || !is_file($target_file)) {
                 wp_die(__('Arquivo inválido ou inexistente.', 'code-editor'));
             }
 
@@ -775,13 +827,11 @@ if (!class_exists('WP_Admin_UI_Editor_Monaco')) {
             }
 
             $file_path = sanitize_text_field(wp_unslash($_POST['file_path']));
-            $file_path = str_replace(['../', '..\\'], '', $file_path);
             $file_path = ltrim($file_path, '/\\');
 
-            $base_dir = $target['is_dir'] ? $target['path'] : dirname($target['path']);
-            $target_file = realpath($base_dir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $file_path));
+            $target_file = self::resolve_path($target, $file_path);
 
-            if ($target_file === false || strpos($target_file, $base_dir) !== 0) {
+            if ($target_file === false || !file_exists($target_file)) {
                 wp_send_json_error(['message' => __('Acesso negado ou arquivo inválido.', 'code-editor')]);
             }
 

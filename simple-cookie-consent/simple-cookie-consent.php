@@ -29,10 +29,6 @@ class SimpleCookieConsent
         // Shortcode para exibir configurações
         add_shortcode('cookie_settings_link', array($this, 'cookie_settings_shortcode'));
 
-        // Ações AJAX para salvar preferências
-        add_action('wp_ajax_scc_save_consent', array($this, 'save_consent_ajax'));
-        add_action('wp_ajax_nopriv_scc_save_consent', array($this, 'save_consent_ajax'));
-
         // Inicializar configurações padrão
         add_action('init', array($this, 'initialize_defaults'));
     }
@@ -80,7 +76,7 @@ class SimpleCookieConsent
             'scc-script',
             plugins_url('assets/js/script.js', __FILE__),
             array(),
-            '3.0.0',
+            '3.0.1',
             true
         );
 
@@ -89,15 +85,13 @@ class SimpleCookieConsent
 
         // Passa configurações para o JavaScript
         wp_localize_script('scc-script', 'scc_settings', array(
-            'ajax_url' => admin_url('admin-ajax.php'),
             'delay' => get_option('scc_display_delay', 1000),
             'position' => get_option('scc_banner_position', 'bottom'),
             'enable_banner' => get_option('scc_enable_banner', 'yes'),
             'enable_analytics' => get_option('scc_enable_analytics', 'yes'),
             'enable_marketing' => get_option('scc_enable_marketing', 'yes'),
             'privacy_page' => get_permalink(get_option('scc_privacy_page', '')),
-            'privacy_link_text' => get_option('scc_privacy_link_text', 'Política de Privacidade'),
-            'nonce' => wp_create_nonce('scc_nonce')
+            'privacy_link_text' => get_option('scc_privacy_link_text', 'Política de Privacidade')
         ));
     }
 
@@ -106,16 +100,16 @@ class SimpleCookieConsent
      */
     private function output_dynamic_css()
     {
-        $primary_color = $this->get_opt('scc_primary_color', '#000000');
-        $primary_hover_color = $this->get_opt('scc_primary_hover_color', $this->adjust_brightness($primary_color, 40));
-        $secondary_color = $this->get_opt('scc_secondary_color', '#ffffff');
-        $secondary_hover_color = $this->get_opt('scc_secondary_hover_color', $this->adjust_brightness($secondary_color, -10));
-        $bg_color = $this->get_opt('scc_bg_color', '#ffffff');
-        $text_color = $this->get_opt('scc_text_color', '#1d2327');
-        $modal_bg_color = $this->get_opt('scc_modal_bg_color', '#ffffff');
+        $primary_color = $this->get_color('scc_primary_color', '#000000');
+        $primary_hover_color = $this->get_color('scc_primary_hover_color', $this->adjust_brightness($primary_color, 40));
+        $secondary_color = $this->get_color('scc_secondary_color', '#ffffff');
+        $secondary_hover_color = $this->get_color('scc_secondary_hover_color', $this->adjust_brightness($secondary_color, -10));
+        $bg_color = $this->get_color('scc_bg_color', '#ffffff');
+        $text_color = $this->get_color('scc_text_color', '#1d2327');
+        $modal_bg_color = $this->get_color('scc_modal_bg_color', '#ffffff');
         
         // Cor do texto do modal: se não definida, usa contraste do fundo
-        $custom_modal_text = get_option('scc_modal_text_color', '');
+        $custom_modal_text = $this->get_color('scc_modal_text_color');
         $modal_text_color = !empty($custom_modal_text) ? $custom_modal_text : $this->get_contrast_color($modal_bg_color);
 
         // Cores de título do modal
@@ -127,10 +121,10 @@ class SimpleCookieConsent
         $modal_option_title_color = $this->get_color_by_type($modal_option_title_color_type, $primary_color, $secondary_color);
 
         // Cores de texto baseadas no contraste ou campo personalizado
-        $custom_text_primary = get_option('scc_btn_primary_text_color', '');
+        $custom_text_primary = $this->get_color('scc_btn_primary_text_color');
         $text_on_primary = !empty($custom_text_primary) ? $custom_text_primary : $this->get_contrast_color($primary_color);
 
-        $custom_text_secondary = get_option('scc_btn_secondary_text_color', '');
+        $custom_text_secondary = $this->get_color('scc_btn_secondary_text_color');
         $text_on_secondary = !empty($custom_text_secondary) ? $custom_text_secondary : $this->get_contrast_color($secondary_color);
 
         $text_on_bg = $this->get_contrast_color($bg_color);
@@ -159,13 +153,13 @@ class SimpleCookieConsent
         $css_variables[] = '--scc-option-title-color: ' . esc_attr($modal_option_title_color) . ';';
 
         // Design
-        $css_variables[] = '--scc-border-radius: ' . esc_attr($this->get_opt('scc_border_radius', 12)) . 'px;';
-        $css_variables[] = '--scc-btn-radius: ' . esc_attr($this->get_opt('scc_btn_radius', 8)) . 'px;';
-        $css_variables[] = '--scc-modal-radius: ' . esc_attr($this->get_opt('scc_modal_radius', 16)) . 'px;';
+        $css_variables[] = '--scc-border-radius: ' . esc_attr(absint($this->get_opt('scc_border_radius', 12))) . 'px;';
+        $css_variables[] = '--scc-btn-radius: ' . esc_attr(absint($this->get_opt('scc_btn_radius', 8))) . 'px;';
+        $css_variables[] = '--scc-modal-radius: ' . esc_attr(absint($this->get_opt('scc_modal_radius', 16))) . 'px;';
 
         // Bordas
-        $banner_border = $this->get_opt('scc_enable_banner_border', 'no') === 'yes' ? '1px solid ' . $this->get_opt('scc_banner_border_color', '#ffffff33') : 'none';
-        $btn_border = $this->get_opt('scc_enable_btn_border', 'no') === 'yes' ? '1px solid ' . $this->get_opt('scc_btn_border_color', '#ffffff33') : 'none';
+        $banner_border = $this->get_opt('scc_enable_banner_border', 'no') === 'yes' ? '1px solid ' . $this->get_color('scc_banner_border_color', '#ffffff33') : 'none';
+        $btn_border = $this->get_opt('scc_enable_btn_border', 'no') === 'yes' ? '1px solid ' . $this->get_color('scc_btn_border_color', '#ffffff33') : 'none';
         $css_variables[] = '--scc-banner-border: ' . esc_attr($banner_border) . ';';
         $css_variables[] = '--scc-btn-border: ' . esc_attr($btn_border) . ';';
 
@@ -188,7 +182,7 @@ class SimpleCookieConsent
             case 'secondary':
                 return $secondary_color;
             case 'custom':
-                return get_option('scc_modal_title_custom_color', $primary_color);
+                return $this->get_color('scc_modal_title_custom_color', $primary_color);
             default:
                 return $primary_color;
         }
@@ -201,6 +195,15 @@ class SimpleCookieConsent
     {
         $value = get_option($option, $default);
         return !empty($value) ? $value : $default;
+    }
+
+    /**
+     * Cor salva, validada antes de ir para o CSS
+     */
+    private function get_color($option, $default = '')
+    {
+        $color = soul_ui_sanitize_color(get_option($option, $default));
+        return $color !== '' ? $color : $default;
     }
 
     /**
@@ -311,8 +314,8 @@ class SimpleCookieConsent
         }
 
         $r = hexdec(substr($hexcolor, 0, 2));
-        $g = hexdec(substr($hexcolor, 1, 2));
-        $b = hexdec(substr($hexcolor, 2, 2));
+        $g = hexdec(substr($hexcolor, 2, 2));
+        $b = hexdec(substr($hexcolor, 4, 2));
 
         // Fórmula de luminância relativa
         $luminance = (0.299 * $r + 0.587 * $g + 0.114 * $b) / 255;
@@ -325,6 +328,9 @@ class SimpleCookieConsent
      */
     public function enqueue_admin_assets($hook)
     {
+        if ($hook !== 'toplevel_page_simple-cookie-consent') {
+            return;
+        }
 
         wp_enqueue_style(
             'scc-style',
@@ -510,59 +516,67 @@ class SimpleCookieConsent
     public function register_settings()
     {
         // Configurações Gerais
-        register_setting('scc_settings_group', 'scc_enable_banner');
-        register_setting('scc_settings_group', 'scc_banner_position');
-        register_setting('scc_settings_group', 'scc_display_delay');
-        register_setting('scc_settings_group', 'scc_privacy_page');
-        register_setting('scc_settings_group', 'scc_privacy_link_text');
+        register_setting('scc_settings_group', 'scc_enable_banner', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_banner_position', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_display_delay', array('sanitize_callback' => 'absint'));
+        register_setting('scc_settings_group', 'scc_privacy_page', array('sanitize_callback' => array($this, 'sanitize_privacy_page')));
+        register_setting('scc_settings_group', 'scc_privacy_link_text', array('sanitize_callback' => 'sanitize_text_field'));
 
         // Textos do Banner
-        register_setting('scc_settings_group', 'scc_banner_title');
-        register_setting('scc_settings_group', 'scc_banner_message');
-        register_setting('scc_settings_group', 'scc_configure_text');
-        register_setting('scc_settings_group', 'scc_accept_text');
-        register_setting('scc_settings_group', 'scc_modal_title');
-        register_setting('scc_settings_group', 'scc_save_text');
-        register_setting('scc_settings_group', 'scc_accept_all_text');
+        register_setting('scc_settings_group', 'scc_banner_title', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_banner_message', array('sanitize_callback' => 'sanitize_textarea_field'));
+        register_setting('scc_settings_group', 'scc_configure_text', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_accept_text', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_modal_title', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_save_text', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_accept_all_text', array('sanitize_callback' => 'sanitize_text_field'));
 
         // Tipos de Cookies
-        register_setting('scc_settings_group', 'scc_enable_analytics');
-        register_setting('scc_settings_group', 'scc_enable_marketing');
-        register_setting('scc_settings_group', 'scc_necessary_title');
-        register_setting('scc_settings_group', 'scc_necessary_desc');
-        register_setting('scc_settings_group', 'scc_analytics_title');
-        register_setting('scc_settings_group', 'scc_analytics_desc');
-        register_setting('scc_settings_group', 'scc_marketing_title');
-        register_setting('scc_settings_group', 'scc_marketing_desc');
+        register_setting('scc_settings_group', 'scc_enable_analytics', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_enable_marketing', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_necessary_title', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_necessary_desc', array('sanitize_callback' => 'sanitize_textarea_field'));
+        register_setting('scc_settings_group', 'scc_analytics_title', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_analytics_desc', array('sanitize_callback' => 'sanitize_textarea_field'));
+        register_setting('scc_settings_group', 'scc_marketing_title', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_marketing_desc', array('sanitize_callback' => 'sanitize_textarea_field'));
 
         // Cores principais
-        register_setting('scc_settings_group', 'scc_primary_color');
-        register_setting('scc_settings_group', 'scc_primary_hover_color');
-        register_setting('scc_settings_group', 'scc_btn_primary_text_color');
-        register_setting('scc_settings_group', 'scc_secondary_color');
-        register_setting('scc_settings_group', 'scc_secondary_hover_color');
-        register_setting('scc_settings_group', 'scc_btn_secondary_text_color');
-        register_setting('scc_settings_group', 'scc_bg_color');
-        register_setting('scc_settings_group', 'scc_text_color');
+        register_setting('scc_settings_group', 'scc_primary_color', array('sanitize_callback' => 'soul_ui_sanitize_color'));
+        register_setting('scc_settings_group', 'scc_primary_hover_color', array('sanitize_callback' => 'soul_ui_sanitize_color'));
+        register_setting('scc_settings_group', 'scc_btn_primary_text_color', array('sanitize_callback' => 'soul_ui_sanitize_color'));
+        register_setting('scc_settings_group', 'scc_secondary_color', array('sanitize_callback' => 'soul_ui_sanitize_color'));
+        register_setting('scc_settings_group', 'scc_secondary_hover_color', array('sanitize_callback' => 'soul_ui_sanitize_color'));
+        register_setting('scc_settings_group', 'scc_btn_secondary_text_color', array('sanitize_callback' => 'soul_ui_sanitize_color'));
+        register_setting('scc_settings_group', 'scc_bg_color', array('sanitize_callback' => 'soul_ui_sanitize_color'));
+        register_setting('scc_settings_group', 'scc_text_color', array('sanitize_callback' => 'soul_ui_sanitize_color'));
 
         // Cores do modal
-        register_setting('scc_settings_group', 'scc_modal_bg_color');
-        register_setting('scc_settings_group', 'scc_modal_text_color');
-        register_setting('scc_settings_group', 'scc_modal_title_color_type');
-        register_setting('scc_settings_group', 'scc_modal_title_custom_color');
-        register_setting('scc_settings_group', 'scc_modal_option_title_color_type');
-        register_setting('scc_settings_group', 'scc_modal_option_custom_color');
+        register_setting('scc_settings_group', 'scc_modal_bg_color', array('sanitize_callback' => 'soul_ui_sanitize_color'));
+        register_setting('scc_settings_group', 'scc_modal_text_color', array('sanitize_callback' => 'soul_ui_sanitize_color'));
+        register_setting('scc_settings_group', 'scc_modal_title_color_type', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_modal_title_custom_color', array('sanitize_callback' => 'soul_ui_sanitize_color'));
+        register_setting('scc_settings_group', 'scc_modal_option_title_color_type', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_modal_option_custom_color', array('sanitize_callback' => 'soul_ui_sanitize_color'));
 
         // Design
-        register_setting('scc_settings_group', 'scc_border_radius');
-        register_setting('scc_settings_group', 'scc_btn_radius');
-        register_setting('scc_settings_group', 'scc_modal_radius');
+        register_setting('scc_settings_group', 'scc_border_radius', array('sanitize_callback' => 'absint'));
+        register_setting('scc_settings_group', 'scc_btn_radius', array('sanitize_callback' => 'absint'));
+        register_setting('scc_settings_group', 'scc_modal_radius', array('sanitize_callback' => 'absint'));
 
         // Configurações de Borda
-        register_setting('scc_settings_group', 'scc_enable_banner_border');
-        register_setting('scc_settings_group', 'scc_banner_border_color');
-        register_setting('scc_settings_group', 'scc_enable_btn_border');
-        register_setting('scc_settings_group', 'scc_btn_border_color');
+        register_setting('scc_settings_group', 'scc_enable_banner_border', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_banner_border_color', array('sanitize_callback' => 'soul_ui_sanitize_color'));
+        register_setting('scc_settings_group', 'scc_enable_btn_border', array('sanitize_callback' => 'sanitize_text_field'));
+        register_setting('scc_settings_group', 'scc_btn_border_color', array('sanitize_callback' => 'soul_ui_sanitize_color'));
+    }
+
+    /**
+     * ID da página de privacidade; vazio quando nenhuma foi escolhida
+     */
+    public function sanitize_privacy_page($value)
+    {
+        return absint($value) ?: '';
     }
 
     public function render_admin_page()
@@ -606,49 +620,49 @@ class SimpleCookieConsent
 
                 <?php
                 // Carregar valores para o preview inicial
-                $p_primary = get_option('scc_primary_color', '#2271b1');
-                $p_primary_h = get_option('scc_primary_hover_color', $this->adjust_brightness($p_primary, -40));
-                $p_secondary = get_option('scc_secondary_color', '#ffffff');
-                $p_secondary_h = get_option('scc_secondary_hover_color', $this->adjust_brightness($p_secondary, -10));
-                $p_bg = get_option('scc_bg_color', '#ffffff');
-                $p_text = get_option('scc_text_color', '#1d2327');
-                $p_modal_bg = get_option('scc_modal_bg_color', '#ffffff');
-                $p_modal_text = get_option('scc_modal_text_color', '#1d2327');
-                $p_radius = get_option('scc_border_radius', 12);
-                $p_btn_radius = get_option('scc_btn_radius', 8);
-                $p_modal_radius = get_option('scc_modal_radius', 16);
+                $p_primary = $this->get_color('scc_primary_color', '#2271b1');
+                $p_primary_h = $this->get_color('scc_primary_hover_color', $this->adjust_brightness($p_primary, -40));
+                $p_secondary = $this->get_color('scc_secondary_color', '#ffffff');
+                $p_secondary_h = $this->get_color('scc_secondary_hover_color', $this->adjust_brightness($p_secondary, -10));
+                $p_bg = $this->get_color('scc_bg_color', '#ffffff');
+                $p_text = $this->get_color('scc_text_color', '#1d2327');
+                $p_modal_bg = $this->get_color('scc_modal_bg_color', '#ffffff');
+                $p_modal_text = $this->get_color('scc_modal_text_color', '#1d2327');
+                $p_radius = absint(get_option('scc_border_radius', 12));
+                $p_btn_radius = absint(get_option('scc_btn_radius', 8));
+                $p_modal_radius = absint(get_option('scc_modal_radius', 16));
 
                 $p_modal_title_type = get_option('scc_modal_title_color_type', 'primary');
                 $p_modal_opt_type = get_option('scc_modal_option_title_color_type', 'primary');
                 
-                $p_modal_title_color = ($p_modal_title_type === 'custom') ? get_option('scc_modal_title_custom_color', $p_primary) : ($p_modal_title_type === 'secondary' ? $p_secondary : $p_primary);
-                $p_modal_opt_color = ($p_modal_opt_type === 'custom') ? get_option('scc_modal_option_custom_color', $p_primary) : ($p_modal_opt_type === 'secondary' ? $p_secondary : $p_primary);
+                $p_modal_title_color = ($p_modal_title_type === 'custom') ? $this->get_color('scc_modal_title_custom_color', $p_primary) : ($p_modal_title_type === 'secondary' ? $p_secondary : $p_primary);
+                $p_modal_opt_color = ($p_modal_opt_type === 'custom') ? $this->get_color('scc_modal_option_custom_color', $p_primary) : ($p_modal_opt_type === 'secondary' ? $p_secondary : $p_primary);
 
-                $p_banner_border = get_option('scc_enable_banner_border', 'no') === 'yes' ? '1px solid ' . get_option('scc_banner_border_color', '#e5e5e5') : '1px solid #e5e5e5';
-                $p_btn_border = get_option('scc_enable_btn_border', 'no') === 'yes' ? '1px solid ' . get_option('scc_btn_border_color', '#e5e5e5') : 'none';
+                $p_banner_border = get_option('scc_enable_banner_border', 'no') === 'yes' ? '1px solid ' . $this->get_color('scc_banner_border_color', '#e5e5e5') : '1px solid #e5e5e5';
+                $p_btn_border = get_option('scc_enable_btn_border', 'no') === 'yes' ? '1px solid ' . $this->get_color('scc_btn_border_color', '#e5e5e5') : 'none';
 
                 $t_on_primary = $this->get_contrast_color($p_primary);
                 $t_on_secondary = $this->get_contrast_color($p_secondary);
                 ?>
                 <style>
                     :root {
-                        --p-primary: <?php echo $p_primary; ?>;
-                        --p-primary-h: <?php echo $p_primary_h; ?>;
-                        --p-secondary: <?php echo $p_secondary; ?>;
-                        --p-secondary-h: <?php echo $p_secondary_h; ?>;
-                        --p-bg: <?php echo $p_bg; ?>;
-                        --p-text: <?php echo $p_text; ?>;
-                        --p-modal-bg: <?php echo $p_modal_bg; ?>;
-                        --p-modal-text: <?php echo $p_modal_text; ?>;
-                        --p-radius: <?php echo $p_radius; ?>px;
-                        --p-btn-radius: <?php echo $p_btn_radius; ?>px;
-                        --p-modal-radius: <?php echo $p_modal_radius; ?>px;
-                        --p-modal-title: <?php echo $p_modal_title_color; ?>;
-                        --p-modal-opt: <?php echo $p_modal_opt_color; ?>;
-                        --p-on-primary: <?php echo $t_on_primary; ?>;
-                        --p-on-secondary: <?php echo $t_on_secondary; ?>;
-                        --p-banner-border: <?php echo $p_banner_border; ?>;
-                        --p-btn-border: <?php echo $p_btn_border; ?>;
+                        --p-primary: <?php echo esc_html($p_primary); ?>;
+                        --p-primary-h: <?php echo esc_html($p_primary_h); ?>;
+                        --p-secondary: <?php echo esc_html($p_secondary); ?>;
+                        --p-secondary-h: <?php echo esc_html($p_secondary_h); ?>;
+                        --p-bg: <?php echo esc_html($p_bg); ?>;
+                        --p-text: <?php echo esc_html($p_text); ?>;
+                        --p-modal-bg: <?php echo esc_html($p_modal_bg); ?>;
+                        --p-modal-text: <?php echo esc_html($p_modal_text); ?>;
+                        --p-radius: <?php echo esc_html($p_radius); ?>px;
+                        --p-btn-radius: <?php echo esc_html($p_btn_radius); ?>px;
+                        --p-modal-radius: <?php echo esc_html($p_modal_radius); ?>px;
+                        --p-modal-title: <?php echo esc_html($p_modal_title_color); ?>;
+                        --p-modal-opt: <?php echo esc_html($p_modal_opt_color); ?>;
+                        --p-on-primary: <?php echo esc_html($t_on_primary); ?>;
+                        --p-on-secondary: <?php echo esc_html($t_on_secondary); ?>;
+                        --p-banner-border: <?php echo esc_html($p_banner_border); ?>;
+                        --p-btn-border: <?php echo esc_html($p_btn_border); ?>;
                     }
                 </style>
 
@@ -695,7 +709,7 @@ class SimpleCookieConsent
                                                 <select name="scc_privacy_page" class="scc-select-field">
                                                     <option value="">-- Selecione a Página --</option>
                                                     <?php foreach ($pages as $page): ?>
-                                                        <option value="<?php echo $page->ID; ?>" <?php selected(get_option('scc_privacy_page', ''), $page->ID); ?>><?php echo esc_html($page->post_title); ?></option>
+                                                        <option value="<?php echo esc_attr($page->ID); ?>" <?php selected(get_option('scc_privacy_page', ''), $page->ID); ?>><?php echo esc_html($page->post_title); ?></option>
                                                     <?php endforeach; ?>
                                                 </select>
                                                 <p class="description">Link exibido dentro da mensagem do banner para política completa.</p>
@@ -924,44 +938,6 @@ class SimpleCookieConsent
         ), $atts, 'cookie_settings_link');
 
         return '<a href="#" id="scc-open-settings" class="' . esc_attr($atts['class']) . '">' . esc_html($atts['text']) . '</a>';
-    }
-
-    /**
-     * Handler AJAX para salvar consentimento
-     */
-    public function save_consent_ajax()
-    {
-        // Verificar nonce
-        if (!isset($_POST['nonce']) || !wp_verify_nonce($_POST['nonce'], 'scc_nonce')) {
-            wp_die('Security check failed', 403);
-        }
-
-        $consent_data = array(
-            'necessary' => true,
-            'analytics' => isset($_POST['analytics']) ? filter_var($_POST['analytics'], FILTER_VALIDATE_BOOLEAN) : false,
-            'marketing' => isset($_POST['marketing']) ? filter_var($_POST['marketing'], FILTER_VALIDATE_BOOLEAN) : false,
-            'timestamp' => current_time('mysql'),
-            'ip' => $_SERVER['REMOTE_ADDR'] ?? 'unknown',
-            'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? 'unknown'
-        );
-
-        // Salvar no banco de dados (opcional)
-        $this->save_consent_to_db($consent_data);
-
-        wp_send_json_success(array(
-            'message' => 'Consentimento salvo com sucesso!',
-            'data' => $consent_data
-        ));
-    }
-
-    /**
-     * Salva consentimento no banco de dados (opcional)
-     */
-    private function save_consent_to_db($consent_data)
-    {
-        // Pode-se implementar o salvamento em uma tabela personalizada
-        // ou usar transients para armazenamento temporário
-        set_transient('scc_consent_' . md5($consent_data['ip'] . $consent_data['user_agent']), $consent_data, 30 * DAY_IN_SECONDS);
     }
 }
 

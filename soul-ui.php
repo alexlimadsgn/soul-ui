@@ -20,6 +20,9 @@ if (!defined('WP_ADMIN_UI_DIR')) {
     define('WP_ADMIN_UI_URL', plugin_dir_url(__FILE__));
     define('WP_ADMIN_UI_VERSION', '2.2.0');
 
+    // Funções compartilhadas (IP do visitante, cores)
+    require_once WP_ADMIN_UI_DIR . 'includes/helpers.php';
+
     // Lógica de gerenciamento de acessos (herdado do wp-acessos)
     require_once WP_ADMIN_UI_DIR . 'includes/class-access.php';
 
@@ -65,6 +68,11 @@ if (!defined('WP_ADMIN_UI_DIR')) {
         if (class_exists('WP_Analytics_DB')) {
             WP_Analytics_DB::create_tables();
         }
+    });
+
+    // Remove a tarefa agendada de limpeza do analytics ao desativar
+    register_deactivation_hook(__FILE__, function () {
+        wp_clear_scheduled_hook('wp_analytics_cleanup');
     });
 
     // Inicialização dos módulos do plugin
