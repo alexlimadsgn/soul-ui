@@ -171,6 +171,15 @@ class WP_Admin_UI_Assets {
             true
         );
 
+        // ── Snackbars (avisos do WP viram toasts) ───────────────────────────
+        wp_enqueue_script(
+            'wn-toast',
+            WP_ADMIN_UI_URL . 'assets/admin-toast.js',
+            [],
+            WP_ADMIN_UI_VERSION,
+            true
+        );
+
         // ── Gerir Acessos (Suporte PJAX) ────────────────────────────────────
         wp_enqueue_style(
             'ga-admin-style',
@@ -182,7 +191,7 @@ class WP_Admin_UI_Assets {
         wp_enqueue_script(
             'ga-admin-script',
             WP_ADMIN_UI_URL . 'assets/admin-script.js',
-            [ 'jquery', 'wp-admin-pjax' ],
+            [ 'jquery', 'wp-admin-pjax', 'wn-toast' ],
             WP_ADMIN_UI_VERSION,
             true
         );

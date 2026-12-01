@@ -416,41 +416,39 @@ class WP_Admin_UI_Access
 
 ?>
         <div class="wrap ga-wrap">
-            <h1><?php _e('Gerir Acessos', 'admin-ui'); ?></h1>
+            <div class="ga-head">
+                <div class="ga-head-text">
+                    <h1><?php _e('Gerir Acessos', 'admin-ui'); ?></h1>
+                    <p class="ga-head-sub"><?php _e('Escolha um usuário e defina quais menus ele pode ver no painel.', 'admin-ui'); ?></p>
+                </div>
+                <?php if ($selected_user > 0 && $selected_user !== get_current_user_id()) : ?>
+                <button type="submit" form="ga-menu-access-form" class="button button-primary ga-save-btn" id="ga-save-access">
+                    <?php _e('Salvar alterações', 'admin-ui'); ?>
+                </button>
+                <?php endif; ?>
+            </div>
 
             <div class="ga-container">
 
-                <!-- Seletor de usuário -->
-                <div class="ga-user-selector">
-                    <div class="ga-user-selector-inner">
-                        <div class="ga-user-field">
-                            <label for="ga-user-select"><?php _e('Usuário', 'admin-ui'); ?></label>
-                            <select id="ga-user-select" name="user_id">
-                                <option value=""><?php _e('— Selecione um usuário —', 'admin-ui'); ?></option>
-                                <?php foreach ($users as $user) : ?>
-                                    <option value="<?php echo esc_attr($user->ID); ?>" <?php selected($selected_user, $user->ID); ?>>
-                                        <?php echo esc_html($user->display_name) . ' (' . esc_html($user->user_email) . ')'; ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                            <button id="ga-load-menu-access" class="button button-primary">
-                                <?php _e('Carregar Acessos', 'admin-ui'); ?>
-                            </button>
-                        </div>
-                        <?php if ($selected_user > 0) : ?>
-                        <div class="ga-user-badge">
-                            <span class="dashicons dashicons-admin-users"></span>
-                            <?php
-                            $u = get_userdata($selected_user);
-                            echo esc_html($u->display_name);
-                            ?>
-                        </div>
-                        <?php endif; ?>
+                <div class="ga-card ga-user-selector">
+                    <label for="ga-user-select" class="ga-label"><?php _e('Usuário', 'admin-ui'); ?></label>
+                    <div class="ga-user-field">
+                        <select id="ga-user-select" name="user_id">
+                            <option value=""><?php _e('— Selecione um usuário —', 'admin-ui'); ?></option>
+                            <?php foreach ($users as $user) : ?>
+                                <option value="<?php echo esc_attr($user->ID); ?>" <?php selected($selected_user, $user->ID); ?>>
+                                    <?php echo esc_html($user->display_name) . ' (' . esc_html($user->user_email) . ')'; ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <button type="button" id="ga-load-menu-access" class="button">
+                            <?php _e('Carregar', 'admin-ui'); ?>
+                        </button>
                     </div>
                 </div>
 
                 <?php if ($selected_user > 0 && $selected_user === get_current_user_id()) : ?>
-                <div class="ga-empty-state">
+                <div class="ga-card ga-empty-state">
                     <span class="dashicons dashicons-lock"></span>
                     <p><?php _e('Você não pode alterar o seu próprio acesso.', 'admin-ui'); ?></p>
                 </div>
@@ -461,24 +459,19 @@ class WP_Admin_UI_Access
                     <input type="hidden" name="user_id" value="<?php echo esc_attr($selected_user); ?>">
                     <?php wp_nonce_field('save_menu_access', 'ga_nonce'); ?>
 
-                    <!-- Barra de ações superiores -->
                     <div class="ga-toolbar">
                         <div class="ga-toolbar-left">
-                            <span class="ga-section-title"><?php _e('Permissões de Menu', 'admin-ui'); ?></span>
+                            <span class="ga-section-title"><?php _e('Menus', 'admin-ui'); ?></span>
                             <span class="ga-badge" id="ga-count-badge">0 selecionados</span>
                         </div>
                         <div class="ga-toolbar-right">
-                            <button type="button" class="ga-btn-text" id="ga-select-all"><?php _e('Selecionar tudo', 'admin-ui'); ?></button>
-                            <span class="ga-divider">|</span>
-                            <button type="button" class="ga-btn-text" id="ga-deselect-all"><?php _e('Limpar', 'admin-ui'); ?></button>
-                            <span class="ga-divider">|</span>
-                            <button type="button" class="ga-btn-text" id="ga-expand-all"><?php _e('Expandir tudo', 'admin-ui'); ?></button>
-                            <span class="ga-divider">|</span>
-                            <button type="button" class="ga-btn-text" id="ga-collapse-all"><?php _e('Recolher tudo', 'admin-ui'); ?></button>
+                            <button type="button" class="button ga-btn-ghost" id="ga-select-all"><?php _e('Selecionar tudo', 'admin-ui'); ?></button>
+                            <button type="button" class="button ga-btn-ghost" id="ga-deselect-all"><?php _e('Limpar', 'admin-ui'); ?></button>
+                            <button type="button" class="button ga-btn-ghost" id="ga-expand-all"><?php _e('Expandir', 'admin-ui'); ?></button>
+                            <button type="button" class="button ga-btn-ghost" id="ga-collapse-all"><?php _e('Recolher', 'admin-ui'); ?></button>
                         </div>
                     </div>
 
-                    <!-- Grupos de menus -->
                     <div class="ga-groups">
                     <?php foreach ($menu_groups as $group) :
                         $parent   = $group['parent'];
@@ -489,45 +482,50 @@ class WP_Admin_UI_Access
                         foreach ($children as $child) {
                             $children_checked[$child['key']] = self::is_menu_allowed($child['key'], $selected_user);
                         }
-                        $any_child_checked = !empty(array_filter($children_checked));
-
-                        $group_open = ($parent_checked || $any_child_checked) ? ' ga-group--open' : '';
+                        $group_open = $parent_checked ? ' ga-group--open' : '';
                     ?>
                         <div class="ga-group<?php echo $group_open; ?>">
-
-                            <!-- Cabeçalho do grupo (menu pai) -->
                             <div class="ga-group-header">
-                                <label class="ga-parent-label">
+                                <?php if (!empty($children)) : ?>
+                                <button type="button" class="ga-toggle-btn" aria-label="<?php esc_attr_e('Expandir/Recolher', 'admin-ui'); ?>">
+                                    <svg class="ga-toggle-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                                </button>
+                                <?php else : ?>
+                                <span class="ga-toggle-spacer"></span>
+                                <?php endif; ?>
+
+                                <span class="ga-parent-icon">
+                                    <?php
+                                    $icon = $parent['icon'];
+                                    if (strpos($icon, 'dashicons-') === 0) {
+                                        echo '<span class="dashicons ' . esc_attr($icon) . '"></span>';
+                                    } elseif (strpos($icon, 'data:image') === 0) {
+                                        echo '<img src="' . esc_attr($icon) . '" width="16" height="16" alt="" />';
+                                    } else {
+                                        echo '<span class="dashicons dashicons-admin-generic"></span>';
+                                    }
+                                    ?>
+                                </span>
+                                <span class="ga-parent-text">
+                                    <span class="ga-parent-title"><?php echo esc_html($parent['title']); ?></span>
+                                    <?php if (!empty($children)) : ?>
+                                    <span class="ga-submenu-count"><?php echo count($children); ?> submenu<?php echo count($children) !== 1 ? 's' : ''; ?></span>
+                                    <?php endif; ?>
+                                </span>
+
+                                <label class="ga-switch ga-parent-label" title="<?php esc_attr_e('Ativar menu', 'admin-ui'); ?>">
                                     <input type="checkbox"
                                            class="ga-parent-check"
+                                           role="switch"
                                            name="menus[]"
                                            value="<?php echo esc_attr($parent['key']); ?>"
                                            <?php checked($parent_checked); ?>
                                            data-group="<?php echo esc_attr($parent['slug']); ?>">
-                                    <span class="ga-parent-icon">
-                                        <?php
-                                        $icon = $parent['icon'];
-                                        if (strpos($icon, 'dashicons-') === 0) {
-                                            echo '<span class="dashicons ' . esc_attr($icon) . '"></span>';
-                                        } elseif (strpos($icon, 'data:image') === 0) {
-                                            echo '<img src="' . esc_attr($icon) . '" width="16" height="16" />';
-                                        } else {
-                                            echo '<span class="dashicons dashicons-admin-generic"></span>';
-                                        }
-                                        ?>
-                                    </span>
-                                    <span class="ga-parent-title"><?php echo esc_html($parent['title']); ?></span>
+                                    <span class="ga-switch-track"><span class="ga-switch-thumb"></span></span>
+                                    <span class="screen-reader-text"><?php echo esc_html($parent['title']); ?></span>
                                 </label>
-
-                                <?php if (!empty($children)) : ?>
-                                <button type="button" class="ga-toggle-btn" title="Expandir/Recolher">
-                                    <span class="ga-toggle-icon">&#9658;</span>
-                                    <span class="ga-submenu-count"><?php echo count($children); ?> submenu<?php echo count($children) !== 1 ? 's' : ''; ?></span>
-                                </button>
-                                <?php endif; ?>
                             </div>
 
-                            <!-- Submenus -->
                             <?php if (!empty($children)) : ?>
                             <div class="ga-group-children">
                                 <?php foreach ($children as $child) : ?>
@@ -543,24 +541,15 @@ class WP_Admin_UI_Access
                                 <?php endforeach; ?>
                             </div>
                             <?php endif; ?>
-
                         </div>
                     <?php endforeach; ?>
                     </div>
 
-                    <!-- Ações de salvar -->
-                    <div class="ga-footer">
-                        <div id="ga-message" class="ga-message"></div>
-                        <button type="submit" class="button button-primary ga-save-btn" id="ga-save-access">
-                            <span class="dashicons dashicons-saved"></span>
-                            <?php _e('Salvar Acessos', 'admin-ui'); ?>
-                        </button>
-                    </div>
-
+                    <div id="ga-message" class="ga-message" hidden></div>
                 </form>
 
                 <?php else : ?>
-                <div class="ga-empty-state">
+                <div class="ga-card ga-empty-state">
                     <span class="dashicons dashicons-groups"></span>
                     <p><?php _e('Selecione um usuário acima para gerir os seus acessos.', 'admin-ui'); ?></p>
                 </div>

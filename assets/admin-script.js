@@ -62,8 +62,8 @@ jQuery(document).ready(function($) {
     });
 
     $(document).on('click', '.ga-group-header', function(e) {
-        if (!$(e.target).is('input') && !$(e.target).is('.ga-parent-label') && !$(e.target).is('.ga-toggle-btn')) {
-            $(this).find('.ga-toggle-btn').click();
+        if (!$(e.target).closest('.ga-switch, .ga-toggle-btn').length) {
+            $(this).closest('.ga-group').toggleClass('ga-group--open');
         }
     });
 
@@ -81,6 +81,7 @@ jQuery(document).ready(function($) {
         var $group = $(this).closest('.ga-group');
         
         $group.find('.ga-child-check').prop('checked', isChecked);
+        $group.toggleClass('ga-group--open', isChecked);
         
         updateGroupStyle($group);
         updateSelectedCount();
@@ -127,8 +128,12 @@ jQuery(document).ready(function($) {
             return $(this).val();
         }).get();
         
+        var $save = $('#ga-save-access').prop('disabled', true).addClass('is-loading');
         $form.addClass('ga-loading');
-        $messageBox.removeClass('success error').hide();
+        function notify(msg, type) {
+            if (window.wnToast) { window.wnToast(msg, type); return; }
+            $messageBox.removeClass('success error').addClass(type).text(msg).prop('hidden', false);
+        }
 
         var ajaxUrl = (typeof ga_ajax !== 'undefined' && ga_ajax.ajax_url) ? ga_ajax.ajax_url : ((typeof wpNotionUI !== 'undefined') ? wpNotionUI.ajaxUrl : 'admin-ajax.php');
         var nonce = (typeof ga_ajax !== 'undefined' && ga_ajax.nonce) ? ga_ajax.nonce : '';
@@ -143,20 +148,18 @@ jQuery(document).ready(function($) {
                 nonce: nonce
             },
             success: function(response) {
-                $form.removeClass('ga-loading');
-                
                 if (response.success) {
-                    $messageBox.addClass('success').html(response.data.message).fadeIn();
-                    setTimeout(function() {
-                        $messageBox.fadeOut();
-                    }, 4000);
+                    notify($('<div>').html(response.data.message).text() || 'Acessos salvos.', 'success');
                 } else {
-                    $messageBox.addClass('error').html('Erro: ' + (response.data.message || 'Não foi possível salvar.')).show();
+                    notify('Erro: ' + ((response.data && response.data.message) || 'Não foi possível salvar.'), 'error');
                 }
             },
             error: function() {
+                notify('Erro de conexão com o servidor.', 'error');
+            },
+            complete: function() {
                 $form.removeClass('ga-loading');
-                $messageBox.addClass('error').html('Erro de conexão com o servidor.').show();
+                $save.prop('disabled', false).removeClass('is-loading');
             }
         });
     });

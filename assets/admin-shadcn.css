@@ -1837,3 +1837,65 @@ body.wn-active.upload-php .media-toolbar select.attachment-filters {
     max-width: 260px !important;
     width: auto !important;
 }
+
+/* ── Snackbars (avisos do WP como toasts) ─────────────────────────────── */
+#wpbody-content .wn-toasted { display: none !important; }
+#wn-toasts {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 160000;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    width: min(380px, calc(100vw - 32px));
+    pointer-events: none;
+}
+.wn-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 10px 12px 14px;
+    background: var(--sh-bg, #fff);
+    color: var(--sh-fg, #09090b);
+    border: 1px solid var(--sh-border, #e4e4e7);
+    border-radius: 10px;
+    box-shadow: 0 10px 24px -6px rgb(0 0 0 / .14), 0 2px 6px rgb(0 0 0 / .06);
+    font-size: 13px;
+    line-height: 1.45;
+    opacity: 0;
+    transform: translateY(8px) scale(.98);
+    transition: opacity .2s ease, transform .2s ease;
+}
+.wn-toast.is-in { opacity: 1; transform: none; }
+.wn-toast.is-out { opacity: 0; transform: translateX(16px); }
+.wn-toast-icon { flex-shrink: 0; display: inline-flex; margin-top: 1px; }
+.wn-toast.is-success .wn-toast-icon { color: #16a34a; }
+.wn-toast.is-error .wn-toast-icon { color: var(--sh-destructive, #dc2626); }
+.wn-toast.is-warning .wn-toast-icon { color: #d97706; }
+.wn-toast.is-info .wn-toast-icon { color: #2563eb; }
+.wn-toast-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wn-toast-body p { margin: 0 !important; padding: 0 !important; font-size: 13px !important; }
+.wn-toast-body p + p { margin-top: 4px !important; }
+.wn-toast-body a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.wn-toast-body h2, .wn-toast-body h3 { margin: 0 0 2px; font-size: 13px; }
+.wn-toast-close {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin: -2px 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sh-muted-fg, #71717a);
+    cursor: pointer;
+}
+.wn-toast-close:hover { background: var(--sh-muted, #f4f4f5); color: var(--sh-fg, #09090b); }
