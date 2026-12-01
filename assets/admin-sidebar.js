@@ -416,67 +416,179 @@
     }
 
 
+    // ── Pesquisa geral (Ctrl K), no estilo Command do shadcn ──────────────────
+
+    var ICON_SEARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+
+    // Itens do menu (todos os módulos), com o caminho Módulo › Grupo
+    function navItems() {
+        var out = [];
+        document.querySelectorAll('#wn-sidebar .wn-panel').forEach(function (panel) {
+            var module = (panel.querySelector('.wn-panel-title') || {}).textContent || '';
+            var key = panel.getAttribute('data-module');
+            var railBtn = document.querySelector('#wn-sidebar .wn-rail-btn[data-module="' + key + '"] svg');
+            var icon = railBtn ? railBtn.outerHTML : '';
+            panel.querySelectorAll('.wn-sx-group').forEach(function (group) {
+                var label = group.querySelector('.wn-sx-label-text');
+                var groupName = label ? label.textContent.trim() : '';
+                group.querySelectorAll('.wn-sx-item').forEach(function (a) {
+                    var text = (a.querySelector('.wn-sx-text') || a).textContent.trim();
+                    if (!text || !a.href) return;
+                    out.push({
+                        title: text,
+                        meta: [module.trim(), groupName].filter(Boolean).join(' › '),
+                        url: a.href,
+                        iconHtml: icon,
+                        haystack: (text + ' ' + groupName + ' ' + module).toLowerCase()
+                    });
+                });
+            });
+        });
+        return out;
+    }
+
+    function quickActions() {
+        var base = cfg.adminUrl || '/wp-admin/';
+        var site = document.querySelector('#wn-adminbar .wn-bar-view-site');
+        var actions = [
+            { title: 'Novo artigo', meta: 'Conteúdo', url: base + 'post-new.php', icon: 'square-pen' },
+            { title: 'Nova página', meta: 'Conteúdo', url: base + 'post-new.php?post_type=page', icon: 'file-plus' },
+            { title: 'Enviar mídia', meta: 'Multimédia', url: base + 'media-new.php', icon: 'upload' },
+            { title: 'Painel', meta: 'Início', url: base, icon: 'layout-dashboard' }
+        ];
+        if (site) actions.push({ title: 'Ver site', meta: site.textContent.trim(), url: site.href, icon: 'external-link', external: true });
+        // Só mostra ações cujo destino existe no menu deste utilizador
+        var allowed = navItems().map(function (n) { return n.url.split('#')[0]; });
+        return actions.filter(function (a) {
+            return a.external || a.url === base || allowed.some(function (u) { return u === a.url || u.indexOf(a.url) === 0; });
+        });
+    }
+
     function openSearchModal(prefill) {
-        if (document.getElementById('wn-search-modal')) {
-            var inp = document.getElementById('wn-search-input');
+        var existing = document.getElementById('wn-search-modal');
+        if (existing) {
+            var inp = existing.querySelector('input');
             inp.focus();
             if (prefill) { inp.value = prefill; inp.dispatchEvent(new Event('input')); }
             return;
         }
 
-        var links = Array.from(document.querySelectorAll(
-            '#wn-sidebar .wn-item, #wn-sidebar .wn-flyout a'
-        )).map(function (el) {
-            return { label: el.textContent.trim(), url: el.href || '' };
-        }).filter(function (l) { return l.label && l.url; });
+        var nav = navItems();
+        var actions = quickActions();
+        var active = 0;
+        var timer = null;
+        var lastQuery = '';
+        var remote = [];
 
-        var overlay = make('div', {
-            id: 'wn-search-modal',
-            style: 'position:fixed;inset:0;z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding-top:15vh;background:rgba(0,0,0,.55)',
-        });
-
-        var box = make('div', {
-            style: 'background:#1d2327;border:1px solid #2c3338;border-radius:6px;width:520px;max-width:90vw;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5)',
-        });
-
-        var input = make('input', {
-            id: 'wn-search-input',
-            type: 'search',
-            placeholder: 'Pesquisar páginas, posts, configurações…',
-            style: 'width:100%;box-sizing:border-box;padding:14px 16px;font-size:14px;border:none;border-bottom:1px solid #2c3338;outline:none;background:transparent;color:#f0f0f1;font-family:inherit',
-        });
-
-        var results = make('div', {
-            id: 'wn-search-results',
-            style: 'padding:6px;max-height:320px;overflow-y:auto',
-        });
-        results.innerHTML = hint('Digite para pesquisar…');
-
-        input.addEventListener('input', function () {
-            var q = input.value.trim().toLowerCase();
-            if (!q) { results.innerHTML = hint('Digite para pesquisar…'); return; }
-            var hits = links.filter(function (l) { return l.label.toLowerCase().includes(q); });
-            if (!hits.length) { results.innerHTML = hint('Nenhum resultado.'); return; }
-            results.innerHTML = hits.map(function (m) {
-                return '<a href="' + esc(m.url) + '" '
-                    + 'style="display:block;padding:8px 10px;border-radius:4px;text-decoration:none;font-size:13px;color:#a7aaad;" '
-                    + 'onmouseover="this.style.background=\'#2c3338\';this.style.color=\'#72aee6\'" '
-                    + 'onmouseout="this.style.background=\'transparent\';this.style.color=\'#a7aaad\'">'
-                    + esc(m.label) + '</a>';
-            }).join('');
-        });
-
-        if (prefill) {
-            input.value = prefill;
-            input.dispatchEvent(new Event('input'));
-        }
-
-        box.appendChild(input);
-        box.appendChild(results);
-        overlay.appendChild(box);
+        var overlay = make('div', { id: 'wn-search-modal', className: 'wn-cmdk-overlay' });
+        overlay.innerHTML =
+            '<div class="wn-cmdk" role="dialog" aria-modal="true" aria-label="Pesquisar">' +
+                '<div class="wn-cmdk-input">' + ICON_SEARCH +
+                    '<input type="text" autocomplete="off" spellcheck="false" placeholder="Pesquisar páginas do painel, conteúdos e ações…" aria-label="Pesquisar">' +
+                    '<kbd>Esc</kbd>' +
+                '</div>' +
+                '<div class="wn-cmdk-list" role="listbox"></div>' +
+                '<div class="wn-cmdk-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navegar</span><span><kbd>Enter</kbd> abrir</span><span><kbd>Esc</kbd> fechar</span></div>' +
+            '</div>';
         document.body.appendChild(overlay);
 
-        overlay.addEventListener('click', function (e) { if (e.target === overlay) closeSearchModal(); });
+        var input = overlay.querySelector('input');
+        var list = overlay.querySelector('.wn-cmdk-list');
+
+        function itemHtml(item, i) {
+            var icon = item.iconHtml || (item.icon ? '<i data-lucide="' + esc(item.icon) + '"></i>' : '');
+            return '<a class="wn-cmdk-item" role="option" data-i="' + i + '" href="' + esc(item.url) + '"' + (item.external ? ' target="_blank" rel="noopener"' : '') + '>' +
+                '<span class="wn-cmdk-icon">' + icon + '</span>' +
+                '<span class="wn-cmdk-text"><span class="wn-cmdk-title">' + esc(item.title) + '</span>' +
+                (item.meta ? '<span class="wn-cmdk-meta">' + esc(item.meta) + '</span>' : '') + '</span>' +
+                (item.badge ? '<span class="wn-cmdk-badge">' + esc(item.badge) + '</span>' : '') +
+            '</a>';
+        }
+
+        function render() {
+            var q = input.value.trim().toLowerCase();
+            var groups = [];
+            if (!q) {
+                groups.push({ label: 'Ações rápidas', items: actions });
+            } else {
+                var words = q.split(/\s+/);
+                var navHits = nav.filter(function (n) {
+                    return words.every(function (w) { return n.haystack.indexOf(w) !== -1; });
+                }).slice(0, 8);
+                if (navHits.length) groups.push({ label: 'Navegação', items: navHits });
+                if (remote.length) groups.push({ label: 'Conteúdo', items: remote });
+            }
+
+            var flat = [];
+            var html = '';
+            groups.forEach(function (g) {
+                html += '<div class="wn-cmdk-group"><div class="wn-cmdk-label">' + esc(g.label) + '</div>';
+                g.items.forEach(function (item) { html += itemHtml(item, flat.length); flat.push(item); });
+                html += '</div>';
+            });
+
+            if (!flat.length) {
+                html = '<div class="wn-cmdk-empty">' + (q.length >= 2 && timer ? 'A pesquisar…' : 'Nenhum resultado para “' + esc(input.value.trim()) + '”.') + '</div>';
+            }
+            list.innerHTML = html;
+            active = Math.min(active, Math.max(flat.length - 1, 0));
+            highlight();
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function highlight() {
+            var items = list.querySelectorAll('.wn-cmdk-item');
+            items.forEach(function (el, i) { el.classList.toggle('is-active', i === active); });
+            if (items[active]) items[active].scrollIntoView({ block: 'nearest' });
+        }
+
+        function fetchRemote(q) {
+            if (q.length < 2) { remote = []; timer = null; render(); return; }
+            var url = (cfg.ajaxUrl || 'admin-ajax.php') + '?action=wn_global_search&nonce=' + encodeURIComponent(cfg.nonce || '') + '&q=' + encodeURIComponent(q);
+            fetch(url, { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (q !== lastQuery) return; // resposta de uma pesquisa antiga
+                    remote = (res && res.success && res.data.items || []).map(function (it) {
+                        return { title: it.title, meta: it.type, badge: it.status, url: it.url, icon: it.icon };
+                    });
+                    timer = null;
+                    render();
+                })
+                .catch(function () { timer = null; render(); });
+        }
+
+        input.addEventListener('input', function () {
+            var q = input.value.trim();
+            lastQuery = q;
+            active = 0;
+            remote = [];
+            clearTimeout(timer);
+            timer = q.length >= 2 ? setTimeout(function () { fetchRemote(q); }, 220) : null;
+            render();
+        });
+
+        input.addEventListener('keydown', function (e) {
+            var count = list.querySelectorAll('.wn-cmdk-item').length;
+            if (e.key === 'ArrowDown') { e.preventDefault(); active = count ? (active + 1) % count : 0; highlight(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); active = count ? (active - 1 + count) % count : 0; highlight(); }
+            else if (e.key === 'Enter') {
+                var el = list.querySelectorAll('.wn-cmdk-item')[active];
+                if (el) { e.preventDefault(); closeSearchModal(); el.click(); }
+            }
+        });
+
+        list.addEventListener('mousemove', function (e) {
+            var el = e.target.closest('.wn-cmdk-item');
+            if (el && +el.getAttribute('data-i') !== active) { active = +el.getAttribute('data-i'); highlight(); }
+        });
+        list.addEventListener('click', function (e) {
+            if (e.target.closest('.wn-cmdk-item')) closeSearchModal();
+        });
+        overlay.addEventListener('mousedown', function (e) { if (e.target === overlay) closeSearchModal(); });
+
+        if (prefill) input.value = prefill;
+        input.dispatchEvent(new Event('input'));
         input.focus();
     }
 
@@ -614,10 +726,6 @@
         var n = document.createElement(tag);
         Object.keys(attrs).forEach(function (k) { n[k] = attrs[k]; });
         return n;
-    }
-
-    function hint(text) {
-        return '<p style="padding:10px;font-size:13px;color:#646970;">' + esc(text) + '</p>';
     }
 
     function esc(s) {

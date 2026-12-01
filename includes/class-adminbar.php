@@ -10,6 +10,7 @@ class WP_Admin_UI_Adminbar {
         add_action( 'wp_ajax_wn_set_admin_color', [ __CLASS__, 'ajax_set_admin_color' ] );
         add_action( 'wp_ajax_wn_save_custom_colors', [ __CLASS__, 'ajax_save_custom_colors' ] );
         add_action( 'wp_ajax_wn_set_posts_per_page', [ __CLASS__, 'ajax_set_posts_per_page' ] );
+        add_action( 'wp_ajax_wn_global_search', [ __CLASS__, 'ajax_global_search' ] );
     }
 
     public static function hide_native_bar(): void {
@@ -105,6 +106,60 @@ class WP_Admin_UI_Adminbar {
         update_user_meta( $user_id, 'admin_color', 'wn-custom' );
 
         wp_send_json_success( [ 'scheme' => 'wn-custom' ] );
+    }
+
+    /**
+     * Pesquisa geral (Ctrl K): conteúdos que o utilizador pode editar, de qualquer
+     * tipo com interface no admin (artigos, páginas, produtos, CPTs e multimédia).
+     */
+    public static function ajax_global_search(): void {
+        check_ajax_referer( 'wp_admin_ui', 'nonce' );
+
+        $q = isset( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : '';
+        if ( mb_strlen( $q ) < 2 ) {
+            wp_send_json_success( [ 'items' => [] ] );
+        }
+
+        $types = [];
+        foreach ( get_post_types( [ 'show_ui' => true ], 'objects' ) as $type ) {
+            if ( in_array( $type->name, [ 'wp_block', 'wp_navigation', 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_font_family', 'wp_font_face' ], true ) ) {
+                continue;
+            }
+            if ( current_user_can( $type->cap->edit_posts ) ) {
+                $types[ $type->name ] = $type;
+            }
+        }
+        if ( ! $types ) {
+            wp_send_json_success( [ 'items' => [] ] );
+        }
+
+        $query = new WP_Query( [
+            's'                      => $q,
+            'post_type'              => array_keys( $types ),
+            'post_status'            => [ 'publish', 'draft', 'pending', 'future', 'private', 'inherit' ],
+            'posts_per_page'         => 12,
+            'orderby'                => 'relevance',
+            'no_found_rows'          => true,
+            'update_post_term_cache' => false,
+        ] );
+
+        $statuses = [ 'draft' => 'Rascunho', 'pending' => 'Pendente', 'future' => 'Agendado', 'private' => 'Privado' ];
+        $items    = [];
+        foreach ( $query->posts as $post ) {
+            if ( ! current_user_can( 'edit_post', $post->ID ) ) {
+                continue;
+            }
+            $type    = $types[ $post->post_type ];
+            $items[] = [
+                'title'  => html_entity_decode( get_the_title( $post ) ?: '(sem título)', ENT_QUOTES, 'UTF-8' ),
+                'url'    => get_edit_post_link( $post->ID, 'url' ),
+                'type'   => $type->labels->singular_name,
+                'status' => $statuses[ $post->post_status ] ?? '',
+                'icon'   => 'attachment' === $post->post_type ? 'image' : ( 'page' === $post->post_type ? 'files' : ( 'product' === $post->post_type ? 'package' : 'file-text' ) ),
+            ];
+        }
+
+        wp_send_json_success( [ 'items' => $items ] );
     }
 
     public static function render(): void {
