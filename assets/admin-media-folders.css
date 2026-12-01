@@ -409,15 +409,20 @@ body.wn-mf-on .media-frame.mode-grid .media-toolbar .button {
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
-    height: 32px !important;
-    min-height: 32px !important;
+    height: 36px !important;
+    min-height: 36px !important;
     line-height: 1 !important;
-    padding: 0 12px !important;
+    padding: 0 14px !important;
     margin: 0 !important;
     font-size: 13px !important;
-    border-radius: 7px !important;
+    border-radius: 8px !important;
     white-space: nowrap;
     box-sizing: border-box;
+}
+
+/* Botões que o WordPress esconde (ex.: "Excluir" fora do modo de seleção) */
+body.wn-mf-on .media-frame.mode-grid .media-toolbar .button.hidden {
+    display: none !important;
 }
 
 body.wn-mf-on .media-frame.mode-grid .media-toolbar .spinner { margin: 0 !important; float: none; }

@@ -107,7 +107,18 @@
      * Modo grade: o frame do core é renderizado depois dentro de #wp-media-grid
      * (que é o próprio .wrap), então o trazemos para a coluna principal.
      */
+    // Botão "Nova pasta" no cabeçalho, ao lado de "Adicionar ficheiro"
+    function placeHeaderButton() {
+        if ($main.find('.wn-mf-head-new').length) return;
+        var $add = $main.find('.page-title-action').first();
+        if (!$add.length) return;
+        $('<button type="button" class="button wn-mf-new wn-mf-head-new" data-parent="0">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>' +
+            esc(T.newFolder) + '</button>').insertAfter($add);
+    }
+
     function placePanel() {
+        placeHeaderButton();
         if (isGrid) {
             var $frame = $wrap.children('.media-frame');
             if ($frame.length) $frame.appendTo($main);
@@ -202,16 +213,25 @@
             '</button>';
         }).join('');
 
+        if (cur === 'all' && state.counts && state.counts.none > 0) {
+            cards += '<button type="button" class="wn-mf-card wn-mf-card--none" data-go="none">' +
+                '<span class="wn-mf-card-ico">' + ICON_NONE + '</span>' +
+                '<span class="wn-mf-card-name">' + esc(T.uncategorized) + '</span>' +
+                '<span class="wn-mf-card-meta">' + state.counts.none + ' ' + (state.counts.none === 1 ? 'arquivo' : 'arquivos') + '</span></button>';
+        }
+
         if (cur !== 'none') {
             cards += '<button type="button" class="wn-mf-card wn-mf-card--new wn-mf-new" data-parent="' + parent + '">' +
                 '<span class="wn-mf-card-plus">+</span><span class="wn-mf-card-name">' + esc(parent ? T.newSub : T.newFolder) + '</span></button>';
         }
 
+        $main.find('.wn-mf-head-new').attr('data-parent', parent);
+
         var options = '<option value="">' + esc(T.moveTo) + '</option><option value="0">' + esc(T.uncategorized) + '</option>' + optionTree(0, 0);
 
         $panel.html(
             '<div class="wn-mf-panel-head">' +
-                '<div><nav class="wn-mf-crumbs">' + crumbs + '</nav><h2 class="wn-mf-title">' + esc(title) + '</h2></div>' +
+                '<div>' + (cur !== 'all' ? '<nav class="wn-mf-crumbs">' + crumbs + '</nav>' : '') + '<h2 class="wn-mf-title">' + esc(title) + '</h2></div>' +
                 '<select class="wn-mf-bulk">' + options + '</select>' +
             '</div>' +
             (cards ? '<div class="wn-mf-label">' + esc(T.subfolders) + ' <span>' + kids.length + '</span></div><div class="wn-mf-cards">' + cards + '</div>' : '')

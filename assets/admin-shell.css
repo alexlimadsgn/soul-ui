@@ -243,11 +243,26 @@
     color: var(--wn-text-hi);
 }
 
+#wn-sidebar .wn-sx-item {
+    position: relative;
+}
+
 #wn-sidebar .wn-sx-item.is-active {
     background: var(--wn-hover);
     color: var(--wn-text-hi);
     font-weight: 500;
-    box-shadow: inset 2px 0 0 var(--wn-accent);
+}
+
+/* Barra do item ativo: elemento próprio, para não ser apagada por outras sombras */
+#wn-sidebar .wn-sx-item.is-active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 7px;
+    bottom: 7px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--wn-accent);
 }
 
 #wn-sidebar .wn-sx-icon {

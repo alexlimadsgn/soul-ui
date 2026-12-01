@@ -432,7 +432,9 @@
     // botão "Instalar agora"). Usada no envio de plugins e de temas.
 
     function initUploadDropzone() {
-        var form = document.querySelector('body.wn-active .wp-upload-form');
+        // Só no envio de plugin/tema (.zip). O envio de mídia (media-new.php) usa a mesma
+        // classe .wp-upload-form, mas tem o próprio uploader do WordPress.
+        var form = document.querySelector('body.wn-active .upload-plugin .wp-upload-form, body.wn-active .upload-theme .wp-upload-form');
         if (!form) return;
         // Evita inicializar duas vezes
         if (form.getAttribute('data-wn-dropzone')) return;

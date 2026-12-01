@@ -1632,3 +1632,208 @@ body.wn-active .theme-overlay .theme-actions {
         flex-wrap: wrap !important;
     }
 }
+
+/* ═════════════════════════════════════════════════════════════════════════
+   Botões que o WordPress esconde por classe (o .button acima força display)
+   ═════════════════════════════════════════════════════════════════════════ */
+
+body.wn-active .button.hidden,
+body.wn-active .button[hidden],
+body.wn-active.js .button.hide-if-js,
+body.wn-active .upload-php .media-frame-menu-toggle,
+body.wn-active.upload-php .media-frame-menu-toggle,
+body.wn-active.upload-php .media-frame-menu-heading {
+    display: none !important;
+}
+
+@media screen and (min-width: 901px) {
+    body.wn-active .media-frame-menu-toggle {
+        display: none !important;
+    }
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+   Biblioteca de mídia: sem a barra lateral de pastas
+   ═════════════════════════════════════════════════════════════════════════ */
+
+body.wn-active #wn-mf-sidebar {
+    display: none !important;
+}
+
+body.wn-active .wn-mf-layout {
+    display: block !important;
+}
+
+body.wn-active .wn-mf-main {
+    width: 100% !important;
+    max-width: none !important;
+}
+
+/* "Nova pasta" à esquerda de "Adicionar ficheiro" (os dois flutuam à direita) */
+body.wn-active .wn-mf-head-new.button {
+    float: right !important;
+    margin: 0 8px 0 0 !important;
+}
+
+body.wn-active .wn-mf-head-new svg {
+    width: 15px;
+    height: 15px;
+}
+
+body.wn-active .wn-mf-card--none .wn-mf-card-ico {
+    color: var(--sh-muted-fg) !important;
+}
+
+/* Barra de ferramentas da grade: tudo numa linha, pesquisa à direita */
+body.wn-active.upload-php .media-toolbar.wp-filter {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 0 16px !important;
+    padding: 10px 12px !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+}
+
+body.wn-active.upload-php .media-toolbar-secondary,
+body.wn-active.upload-php .media-toolbar-primary {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    float: none !important;
+    max-width: none !important;
+    height: auto !important;
+}
+
+body.wn-active.upload-php .media-toolbar-secondary > *,
+body.wn-active.upload-php .media-toolbar-primary > * {
+    margin: 0 !important;
+    float: none !important;
+}
+
+body.wn-active.upload-php .media-toolbar .view-switch {
+    display: inline-flex !important;
+    gap: 2px !important;
+    padding: 3px !important;
+    margin: 0 !important;
+    border-radius: var(--sh-radius) !important;
+    background: var(--sh-muted) !important;
+}
+
+body.wn-active.upload-php .media-toolbar .view-switch a {
+    width: 30px !important;
+    height: 30px !important;
+    display: grid !important;
+    place-items: center !important;
+    border-radius: 6px !important;
+}
+
+body.wn-active.upload-php .media-toolbar .view-switch a.current {
+    background: var(--sh-bg) !important;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08) !important;
+}
+
+body.wn-active.upload-php .media-toolbar .media-toolbar-primary input.search {
+    width: 220px !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+   Áreas de envio nativas do WordPress (Enviar mídia e "Adicionar ficheiro")
+   ═════════════════════════════════════════════════════════════════════════ */
+
+body.wn-active #drag-drop-area,
+body.wn-active .uploader-inline .uploader-inline-content,
+body.wn-active .uploader-inline .upload-ui {
+    border-radius: 12px !important;
+}
+
+body.wn-active #drag-drop-area {
+    border: 1.5px dashed #d4d4d8 !important;
+    background: var(--sh-bg) !important;
+    transition: border-color 150ms ease, background 150ms ease !important;
+}
+
+body.wn-active .drag-over #drag-drop-area,
+body.wn-active #drag-drop-area:hover {
+    border-color: var(--wn-accent, #3858e9) !important;
+    background: #fafafa !important;
+}
+
+body.wn-active .uploader-inline {
+    margin: 0 0 16px !important;
+    padding: 0 !important;
+    border: 1.5px dashed #d4d4d8 !important;
+    border-radius: 12px !important;
+    background: var(--sh-bg) !important;
+    box-shadow: none !important;
+}
+
+body.wn-active .uploader-inline .drop-instructions,
+body.wn-active #drag-drop-area .drag-drop-info {
+    font-size: 15px !important;
+    font-weight: 500 !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active .uploader-inline .drop-instructions::before,
+body.wn-active #drag-drop-area .drag-drop-inside::before {
+    content: "";
+    display: block;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 10px;
+    border: 1px solid var(--sh-border);
+    border-radius: 50%;
+    background: var(--sh-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpolyline points='17 8 12 3 7 8'/%3E%3Cline x1='12' y1='3' x2='12' y2='15'/%3E%3C/svg%3E") center / 18px no-repeat;
+}
+
+body.wn-active .uploader-inline .upload-ui p,
+body.wn-active #drag-drop-area .drag-drop-inside p {
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .uploader-inline .max-upload-size,
+body.wn-active .post-upload-ui .max-upload-size,
+body.wn-active .upload-flash-bypass,
+body.wn-active .upload-html-bypass {
+    font-size: 12px !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .uploader-inline .close {
+    border-radius: 6px !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+
+body.wn-active .wn-mf-card--none .wn-mf-card-ico svg {
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 2 !important;
+    stroke-linecap: round !important;
+}
+
+body.wn-active.upload-php .media-toolbar .view-switch a::before {
+    color: var(--sh-muted-fg) !important;
+    font-size: 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    line-height: 1 !important;
+}
+
+body.wn-active.upload-php .media-toolbar .view-switch a.current::before {
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active.upload-php .media-toolbar select.attachment-filters {
+    max-width: 260px !important;
+    width: auto !important;
+}
