@@ -90,12 +90,13 @@
     }
 
     // Avisos que fazem parte do layout (inline, dentro de formulários/modais, ou com campos) ficam onde estão.
-    var SKIP = '.inline, .notice-alt, .hidden, .below-h2.wn-keep, .update-message, #message.wn-keep, .wn-no-toast';
+    var SKIP = '.inline, .notice-alt, .hidden, .hide-if-js, [hidden], .below-h2.wn-keep, .update-message, #message.wn-keep, .wn-no-toast';
     function eligible(n) {
         if (n._wnToasted || n.matches(SKIP)) return false;
         if (n.closest('.media-modal, .theme-overlay, #TB_window, .plugin-card, #wn-toasts, form, .ga-wrap')) return false;
         if (n.querySelector('input:not([type=hidden]), select, textarea, form')) return false;
-        if (n.style.display === 'none') return false;
+        // Só avisos realmente visíveis (ex.: .hide-if-js fica oculto quando há JS).
+        if (n.style.display === 'none' || window.getComputedStyle(n).display === 'none') return false;
         if (!n.textContent.trim()) return false;
         return true;
     }
@@ -106,6 +107,11 @@
         Array.prototype.forEach.call(list, function (n) {
             if (!eligible(n)) return;
             n._wnToasted = true;
+            // Evita duplicar o mesmo aviso (ex.: conteúdo recarregado via PJAX).
+            var key = n.textContent.replace(/\s+/g, ' ').trim();
+            var dup = Array.prototype.some.call(stack().children, function (t) { return t._key === key && !t.classList.contains('is-out'); });
+            n.classList.add('wn-toasted');
+            if (dup) return;
             var frag = document.createElement('div');
             frag.className = 'wn-toast-text';
             Array.prototype.forEach.call(n.childNodes, function (c) {
@@ -113,11 +119,11 @@
                 frag.appendChild(c.cloneNode(true));
             });
             var dismiss = n.querySelector('.notice-dismiss');
-            toast(frag, typeOf(n), {
+            var t = toast(frag, typeOf(n), {
                 // Fecha também o aviso original (avisos "dismissible" persistentes gravam a escolha via AJAX).
                 onClose: function () { if (dismiss) dismiss.click(); }
             });
-            n.classList.add('wn-toasted');
+            t._key = key;
         });
     }
 

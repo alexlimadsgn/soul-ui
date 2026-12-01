@@ -2127,7 +2127,7 @@ body.wn-active .health-check-tab.active,
 body.wn-active .health-check-tab:hover { color: var(--sh-fg) !important; }
 body.wn-active .health-check-tab.active { box-shadow: inset 0 -2px 0 var(--sh-fg) !important; }
 body.wn-active .health-check-body h2 { font-size: 18px !important; font-weight: 600 !important; }
-body.wn-active .health-check-body h3 { font-size: 16px !important; font-weight: 600 !important; margin-top: 32px !important; }
+body.wn-active .health-check-body h3:not(.health-check-accordion-heading) { font-size: 16px !important; font-weight: 600 !important; margin-top: 32px !important; }
 body.wn-active .health-check-body p { color: var(--sh-muted-fg) !important; }
 body.wn-active .health-check-accordion {
     border: 1px solid var(--sh-border) !important;
@@ -2257,3 +2257,5 @@ body.wn-active #color-picker .color-palette td {
     padding: 0 !important;
     border: 0 !important;
 }
+body.wn-active .health-check-accordion .health-check-accordion-heading { margin: 0 !important; padding: 0 !important; font-size: 14px !important; line-height: 1.4 !important; }
+body.wn-active .health-check-accordion-panel[hidden] { display: none !important; }
