@@ -2075,3 +2075,130 @@ body.wn-active .wp-editor-wrap div.mce-toolbar-grp {
     border-bottom: 1px solid var(--sh-border) !important;
 }
 body.wn-active #wp-content-wrap .mce-edit-area { border-top: 0 !important; }
+
+/* ── Abas padrão do WP (.nav-tab-wrapper) como tabs do shadcn ─────────── */
+body.wn-active .nav-tab-wrapper,
+body.wn-active .wrap h2.nav-tab-wrapper,
+body.wn-active h1.nav-tab-wrapper {
+    display: inline-flex !important;
+    flex-wrap: wrap !important;
+    gap: 2px !important;
+    padding: 3px !important;
+    margin: 8px 0 20px !important;
+    border: 0 !important;
+    border-radius: var(--sh-radius) !important;
+    background: var(--sh-muted) !important;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+body.wn-active .nav-tab-wrapper .nav-tab {
+    float: none !important;
+    margin: 0 !important;
+    height: 30px !important;
+    padding: 0 12px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px;
+    border: 0 !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    color: var(--sh-muted-fg) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    box-shadow: none !important;
+    white-space: nowrap;
+}
+body.wn-active .nav-tab-wrapper .nav-tab:hover { color: var(--sh-fg) !important; }
+body.wn-active .nav-tab-wrapper .nav-tab-active,
+body.wn-active .nav-tab-wrapper .nav-tab-active:hover,
+body.wn-active .nav-tab-wrapper .nav-tab-active:focus {
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    box-shadow: var(--sh-shadow-xs), 0 0 0 1px var(--sh-border) !important;
+}
+body.wn-active .nav-tab-wrapper .nav-tab:focus-visible { outline: 2px solid var(--sh-ring) !important; outline-offset: 1px; }
+
+/* ── Saúde do site ────────────────────────────────────────────────────── */
+body.wn-active .health-check-header { background: var(--sh-bg) !important; border-bottom: 1px solid var(--sh-border) !important; }
+body.wn-active .health-check-tabs-wrapper { gap: 4px; }
+body.wn-active .health-check-tab { color: var(--sh-muted-fg) !important; font-weight: 500 !important; }
+body.wn-active .health-check-tab.active,
+body.wn-active .health-check-tab:hover { color: var(--sh-fg) !important; }
+body.wn-active .health-check-tab.active { box-shadow: inset 0 -2px 0 var(--sh-fg) !important; }
+body.wn-active .health-check-body h2 { font-size: 18px !important; font-weight: 600 !important; }
+body.wn-active .health-check-body h3 { font-size: 16px !important; font-weight: 600 !important; margin-top: 32px !important; }
+body.wn-active .health-check-body p { color: var(--sh-muted-fg) !important; }
+body.wn-active .health-check-accordion {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    overflow: hidden;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+body.wn-active .health-check-accordion-heading + .health-check-accordion-panel + .health-check-accordion-heading,
+body.wn-active .health-check-accordion-heading:not(:first-child) { border-top: 1px solid var(--sh-border) !important; }
+body.wn-active .health-check-accordion-trigger {
+    padding: 14px 52px 14px 18px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    color: var(--sh-fg) !important;
+    background: var(--sh-bg) !important;
+    border: 0 !important;
+}
+body.wn-active .health-check-accordion-trigger:hover { background: var(--sh-muted) !important; }
+body.wn-active .health-check-accordion-trigger:focus { outline: none !important; box-shadow: inset 0 0 0 2px var(--sh-ring) !important; }
+body.wn-active .health-check-accordion-trigger .icon { right: 20px !important; border-color: var(--sh-muted-fg) !important; }
+body.wn-active .health-check-accordion-trigger .badge {
+    border: 0 !important;
+    border-radius: 999px !important;
+    padding: 2px 10px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    background: var(--sh-muted) !important;
+    color: var(--sh-fg) !important;
+}
+body.wn-active .health-check-accordion-trigger .badge.blue { background: #eff6ff !important; color: #1d4ed8 !important; }
+body.wn-active .health-check-accordion-trigger .badge.orange { background: #fff7ed !important; color: #c2410c !important; }
+body.wn-active .health-check-accordion-trigger .badge.red { background: #fef2f2 !important; color: #b91c1c !important; }
+body.wn-active .health-check-accordion-trigger .badge.green { background: #f0fdf4 !important; color: #15803d !important; }
+body.wn-active .health-check-accordion-trigger .badge.purple,
+body.wn-active .health-check-accordion-trigger .badge.pink { background: #faf5ff !important; color: #7e22ce !important; }
+body.wn-active .health-check-accordion-trigger .badge.gray { background: var(--sh-muted) !important; color: var(--sh-muted-fg) !important; }
+body.wn-active .health-check-accordion-panel {
+    padding: 4px 18px 18px !important;
+    background: var(--sh-bg) !important;
+    font-size: 13px;
+    color: var(--sh-fg);
+}
+body.wn-active .health-check-accordion-panel .widefat { border-radius: 8px; overflow: hidden; }
+body.wn-active .site-status-has-issues.hide-if-js + .site-health-view-more,
+body.wn-active .site-health-view-more { margin-top: 16px !important; }
+body.wn-active .health-check-body .site-health-view-passed { border-radius: var(--sh-radius) !important; }
+
+/* ── Importar: tabela de importadores ─────────────────────────────────── */
+body.wn-active table.importers {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    overflow: hidden;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+body.wn-active table.importers tr,
+body.wn-active table.importers.striped > tbody > :nth-child(odd) { background: var(--sh-bg) !important; }
+body.wn-active table.importers td {
+    padding: 14px 18px !important;
+    border-top: 1px solid var(--sh-border) !important;
+    vertical-align: top;
+    font-size: 13px;
+    color: var(--sh-muted-fg);
+}
+body.wn-active table.importers tr:first-child td { border-top: 0 !important; }
+body.wn-active table.importers tr:hover td { background: color-mix(in srgb, var(--sh-muted) 50%, transparent); }
+body.wn-active table.importers .importer-title { font-size: 14px; font-weight: 500; color: var(--sh-fg); }
+body.wn-active table.importers .importer-action { margin-top: 6px; font-size: 13px; color: var(--sh-border); }
+body.wn-active table.importers .importer-action a { color: var(--sh-fg) !important; font-weight: 500; text-decoration: none; }
+body.wn-active table.importers .importer-action a:hover { text-decoration: underline; text-underline-offset: 2px; }
+body.wn-active .health-check-accordion-heading { margin: 0 !important; }
