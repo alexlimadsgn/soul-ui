@@ -709,11 +709,28 @@
             }
         });
 
-        $(document).on('click', '.filter-drawer .apply-filters', function () {
+        function closeDrawer() {
             $('.filter-drawer').removeClass('wn-drawer-open');
             $('.wp-filter').removeClass('show-filters');
             $('.drawer-toggle').removeClass('open').attr('aria-expanded', 'false');
+        }
+
+        $(document).on('click', '.filter-drawer .apply-filters, .filter-drawer .wn-sheet-close', function () {
+            closeDrawer();
         });
+        $(document).on('keydown', function (e) {
+            if (e.key === 'Escape' && $('.filter-drawer').hasClass('wn-drawer-open')) closeDrawer();
+        });
+
+        // Cabeçalho da gaveta (título + fechar), como o Sheet do shadcn
+        var drawer = document.querySelector('.filter-drawer');
+        if (drawer && !drawer.querySelector('.wn-sheet-head')) {
+            var head = document.createElement('div');
+            head.className = 'wn-sheet-head';
+            head.innerHTML = '<div><strong>Filtrar temas</strong><span>Escolha assunto, funcionalidades e disposição.</span></div>' +
+                '<button type="button" class="wn-sheet-close" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>';
+            drawer.insertBefore(head, drawer.firstChild);
+        }
     }
 
     // ── Table Rows Per Page Controls ──────────────────────────────────────────
