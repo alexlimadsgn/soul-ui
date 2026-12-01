@@ -178,27 +178,63 @@ body.wn-active input[type="checkbox"]:checked::before {
     filter: brightness(0) invert(1);
 }
 
-/* ── Abas (Tudo / Publicados) ───────────────────────────────────────────── */
+/* ── Abas de status (Tudo / Publicados…): barra segmentada ─────────────── */
 
 body.wn-active .subsubsub {
-    border-bottom: 1px solid var(--sh-border) !important;
+    display: inline-flex !important;
+    width: auto !important;
+    max-width: 100% !important;
+    flex-wrap: wrap !important;
+    gap: 2px !important;
+    padding: 3px !important;
+    margin: 0 0 14px !important;
+    border: 0 !important;
+    border-radius: var(--sh-radius) !important;
+    background: var(--sh-muted) !important;
 }
 
 body.wn-active .subsubsub a {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    height: 30px !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 6px !important;
     color: var(--sh-muted-fg) !important;
+    font-size: 13px !important;
     font-weight: 500 !important;
-    font-size: 14px !important;
+    box-shadow: none !important;
+}
+
+body.wn-active .subsubsub a:hover {
+    color: var(--sh-fg) !important;
 }
 
 body.wn-active .subsubsub a.current {
+    background: var(--sh-bg) !important;
     color: var(--sh-fg) !important;
-    box-shadow: inset 0 -2px 0 var(--sh-fg) !important;
-    border-color: var(--sh-fg) !important;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.03) !important;
 }
 
 body.wn-active .subsubsub .count {
-    color: var(--sh-muted-fg) !important;
-    font-weight: 400 !important;
+    min-width: 20px !important;
+    height: 20px !important;
+    padding: 0 6px !important;
+    margin: 0 !important;
+    border-radius: 6px !important;
+    background: rgb(0 0 0 / 0.05) !important;
+    color: var(--sh-fg) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    display: inline-grid !important;
+    place-items: center !important;
+    box-sizing: border-box !important;
+}
+
+body.wn-active .subsubsub a.current .count {
+    background: var(--sh-muted) !important;
 }
 
 /* ── Tabelas ────────────────────────────────────────────────────────────── */
@@ -423,4 +459,205 @@ body.wn-active .wn-per-page-select {
     min-height: 36px !important;
     border-radius: var(--sh-radius) !important;
     border-color: var(--sh-border) !important;
+}
+
+
+/* ── Tabelas no estilo Data Table (shadcn) ─────────────────────────────── */
+
+body.wn-active table.wp-list-table thead th,
+body.wn-active table.wp-list-table thead td,
+body.wn-active table.wp-list-table tfoot th,
+body.wn-active table.wp-list-table tfoot td {
+    color: var(--sh-fg) !important;
+    font-weight: 500 !important;
+    height: 42px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    vertical-align: middle !important;
+}
+
+body.wn-active table.wp-list-table thead th a,
+body.wn-active table.wp-list-table tfoot th a {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 4px 6px !important;
+    margin: 0 -6px !important;
+    border-radius: 6px !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active table.wp-list-table thead th a:hover {
+    background: var(--sh-muted) !important;
+}
+
+/* Ícone de ordenação: ⇅ nas ordenáveis, ↑/↓ na coluna ordenada */
+body.wn-active table.wp-list-table th.sortable a::after,
+body.wn-active table.wp-list-table th.sorted a::after {
+    content: "";
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    background: currentColor;
+    opacity: 0.55;
+    -webkit-mask: var(--sh-sort-icon) center / contain no-repeat;
+    mask: var(--sh-sort-icon) center / contain no-repeat;
+    --sh-sort-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
+}
+
+body.wn-active table.wp-list-table th.sorted.asc a::after {
+    opacity: 1;
+    --sh-sort-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 7-7 7 7'/%3E%3Cpath d='M12 19V5'/%3E%3C/svg%3E");
+}
+
+body.wn-active table.wp-list-table th.sorted.desc a::after {
+    opacity: 1;
+    --sh-sort-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14'/%3E%3Cpath d='m19 12-7 7-7-7'/%3E%3C/svg%3E");
+}
+
+body.wn-active table.wp-list-table .sorting-indicators {
+    display: none !important;
+}
+
+/* Linhas compactas */
+body.wn-active table.wp-list-table tbody td,
+body.wn-active table.wp-list-table tbody th {
+    padding-top: 9px !important;
+    padding-bottom: 9px !important;
+    vertical-align: middle !important;
+}
+
+body.wn-active table.wp-list-table tbody .column-primary {
+    vertical-align: top !important;
+}
+
+/* Estados do post (Rascunho, Pendente, Privado…) como badge */
+body.wn-active table.wp-list-table .post-state {
+    display: inline-flex !important;
+    align-items: center !important;
+    height: 20px !important;
+    padding: 0 8px !important;
+    margin-left: 4px !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 999px !important;
+    background: var(--sh-bg) !important;
+    color: #52525b !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    vertical-align: middle !important;
+}
+
+/* Paginação: botões quadrados com borda */
+body.wn-active .tablenav .tablenav-pages .pagination-links {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+}
+
+body.wn-active .tablenav .tablenav-pages a,
+body.wn-active .tablenav .tablenav-pages .tablenav-pages-navspan,
+body.wn-active .tablenav .tablenav-pages span.current {
+    min-width: 32px !important;
+    width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    display: inline-grid !important;
+    place-items: center !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: var(--sh-radius) !important;
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    font-size: 14px !important;
+    line-height: 1 !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+
+body.wn-active .tablenav .tablenav-pages a:hover {
+    background: var(--sh-accent) !important;
+}
+
+body.wn-active .tablenav .tablenav-pages .tablenav-pages-navspan.disabled {
+    opacity: 0.45 !important;
+    box-shadow: none !important;
+}
+
+body.wn-active .tablenav .tablenav-pages .paging-input,
+body.wn-active .tablenav .tablenav-pages .tablenav-paging-text {
+    margin: 0 6px !important;
+    font-size: 13px !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active .tablenav .tablenav-pages .current-page {
+    width: 44px !important;
+    min-height: 32px !important;
+    height: 32px !important;
+    text-align: center !important;
+    padding: 0 4px !important;
+}
+
+/* Paginação só embaixo (como no Data Table); no topo ficam filtros e linhas */
+body.wn-active .tablenav.top .tablenav-pages {
+    display: none !important;
+}
+
+body.wn-active .tablenav.bottom .tablenav-pages {
+    margin-left: auto !important;
+    float: none !important;
+    gap: 12px !important;
+}
+
+body.wn-active .tablenav.bottom .displaying-num {
+    margin-right: 8px !important;
+}
+
+/* Cabeçalhos ordenáveis com a mesma cor dos demais */
+body.wn-active table.wp-list-table thead th.sortable a,
+body.wn-active table.wp-list-table thead th.sorted a,
+body.wn-active table.wp-list-table thead th.sortable a span,
+body.wn-active table.wp-list-table thead th.sorted a span {
+    color: var(--sh-fg) !important;
+}
+
+/* Título + estado na mesma linha, sem o "—" do WordPress */
+body.wn-active table.wp-list-table td.column-title > strong {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    font-size: 0 !important;
+}
+
+body.wn-active table.wp-list-table td.column-title > strong .row-title {
+    font-size: 14px !important;
+}
+
+body.wn-active table.wp-list-table td.column-title > strong .post-state {
+    margin-left: 0 !important;
+}
+
+body.wn-active .tablenav.bottom .wn-per-page-container {
+    margin-left: auto !important;
+}
+
+body.wn-active .tablenav.bottom .wn-per-page-container + .tablenav-pages {
+    margin-left: 16px !important;
+}
+
+body.wn-active .tablenav .tablenav-pages .paging-input {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+}
+
+@media screen and (max-width: 782px) {
+    body.wn-active p.search-box {
+        margin-left: 0 !important;
+    }
+
+    body.wn-active .tablenav.bottom .wn-per-page-container + .tablenav-pages {
+        margin-left: 0 !important;
+    }
 }

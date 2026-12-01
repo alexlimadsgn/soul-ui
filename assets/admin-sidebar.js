@@ -26,6 +26,8 @@
         setupSearch();
         setupFlyouts();
         setupModuleRail();
+        tidyListTables();
+        document.addEventListener('wp-pjax-loaded', tidyListTables);
         setupMobileLayout();
         setupThemeFilterDrawer();
         setupTablePaginationControls();
@@ -244,6 +246,14 @@
 
         syncPageModule();
         document.addEventListener('wp-pjax-loaded', syncPageModule);
+    }
+
+    // ── Tabelas: contadores das abas de status sem parênteses ("(12)" → "12") ──
+
+    function tidyListTables() {
+        document.querySelectorAll('.subsubsub .count').forEach(function (el) {
+            el.textContent = el.textContent.replace(/[()]/g, '').trim();
+        });
     }
 
     // ── Width sync ────────────────────────────────────────────────────────────
@@ -644,7 +654,10 @@
         if (!window.jQuery) return;
         var $ = window.jQuery;
 
-        var $tablenav = $('.tablenav.top');
+        // Embaixo da tabela, junto da paginação (como nos data tables do shadcn);
+        // sem tablenav inferior, fica no superior.
+        var $tablenav = $('.tablenav.bottom').first();
+        if (!$tablenav.length) $tablenav = $('.tablenav.top').first();
         if (!$tablenav.length) return;
 
         // Verifica se há tabela de listagem na página
