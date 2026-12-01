@@ -89,6 +89,18 @@ if (!defined('WP_ADMIN_UI_DIR')) {
         WP_Admin_UI_Theme_Thumb::init();
     });
 
+    // CSS/JS do plugin versionados pela data de modificação do arquivo: a versão do plugin
+    // quase não muda, e com ?ver=2.2.0 fixo o navegador continuava usando cópias antigas.
+    $wn_asset_version = static function ($src) {
+        if (!is_string($src) || 0 !== strpos($src, WP_ADMIN_UI_URL)) {
+            return $src;
+        }
+        $path = WP_ADMIN_UI_DIR . strtok(substr($src, strlen(WP_ADMIN_UI_URL)), '?');
+        return is_file($path) ? add_query_arg('ver', (string) filemtime($path), $src) : $src;
+    };
+    add_filter('style_loader_src', $wn_asset_version, 20);
+    add_filter('script_loader_src', $wn_asset_version, 20);
+
     // Garantir que as tabelas de analytics existam na inicialização do painel administrativo
     add_action('admin_init', function () {
         if (class_exists('WP_Analytics_DB') && get_option('wp_admin_ui_analytics_db_version') !== '1.0.1') {
