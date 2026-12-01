@@ -661,3 +661,204 @@ body.wn-active .tablenav .tablenav-pages .paging-input {
         margin-left: 0 !important;
     }
 }
+
+/* ── Seletores com o mesmo raio e altura dos botões ────────────────────── */
+
+body.wn-active select,
+body.wn-active .tablenav select,
+body.wn-active .wp-filter select,
+body.wn-active .wn-per-page-select {
+    border-radius: var(--sh-radius) !important;
+}
+
+body.wn-active .tablenav select,
+body.wn-active .wn-per-page-select {
+    height: 36px !important;
+    min-height: 36px !important;
+    line-height: 34px !important;
+}
+
+/* ── Envio de plugin/tema (.zip): dropzone no estilo shadcn ────────────── */
+
+body.wn-active .upload-plugin,
+body.wn-active .upload-theme,
+body.wn-active .upload-view {
+    padding: 8px 0 28px !important;
+    text-align: center !important;
+}
+
+body.wn-active .upload-plugin .install-help,
+body.wn-active .upload-theme .install-help {
+    margin: 0 0 12px !important;
+    font-size: 13px !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .wp-upload-form {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    max-width: 460px !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    padding: 24px !important;
+    border: 1.5px dashed #d4d4d8 !important;
+    border-radius: 12px !important;
+    background: var(--sh-bg) !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    transition: border-color 150ms ease, background 150ms ease !important;
+}
+
+body.wn-active .wp-upload-form::before {
+    display: none !important;
+}
+
+body.wn-active .wp-upload-form:hover,
+body.wn-active .wp-upload-form.wn-dropzone--over {
+    border-color: var(--wn-accent, #3858e9) !important;
+    background: #fafafa !important;
+}
+
+body.wn-active .wp-upload-form.wn-dz--ready {
+    border-style: solid !important;
+    border-color: var(--sh-border) !important;
+    background: var(--sh-bg) !important;
+    align-items: stretch !important;
+}
+
+body.wn-active .wp-upload-form .wn-dz-native,
+body.wn-active .wp-upload-form input[type="submit"].button.wn-dz-native,
+body.wn-active .wp-upload-form [hidden],
+body.wn-active .wp-upload-form button.button[hidden] {
+    display: none !important;
+}
+
+body.wn-active .wn-dz {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    cursor: pointer;
+}
+
+body.wn-active .wn-dz-icon {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 8px;
+    border: 1px solid var(--sh-border);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: var(--sh-fg);
+    background: var(--sh-bg);
+}
+
+body.wn-active .wn-dz-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+body.wn-active .wn-dz-title {
+    margin: 0 !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active .wn-dz-sub {
+    margin: 0 0 10px !important;
+    font-size: 12px !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .wn-dz-browse.button {
+    height: 34px !important;
+    min-height: 34px !important;
+    font-size: 13px !important;
+}
+
+/* Ficheiro escolhido */
+body.wn-active .wn-dz-file {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--sh-border);
+    border-radius: var(--sh-radius);
+    text-align: left;
+}
+
+body.wn-active .wn-dz-file-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--sh-muted);
+    color: var(--sh-fg);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+body.wn-active .wn-dz-file-icon svg {
+    width: 17px;
+    height: 17px;
+}
+
+body.wn-active .wn-dz-file-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+body.wn-active .wn-dz-file-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--sh-fg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.wn-active .wn-dz-file-size {
+    font-size: 12px;
+    color: var(--sh-muted-fg);
+}
+
+body.wn-active .wn-dz-remove {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sh-muted-fg);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+body.wn-active .wn-dz-remove:hover {
+    background: var(--sh-muted);
+    color: var(--sh-fg);
+}
+
+body.wn-active .wn-dz-remove svg {
+    width: 15px;
+    height: 15px;
+}
+
+body.wn-active .wp-upload-form .wn-dz-install.button {
+    width: 100% !important;
+}
+
+/* Espaço entre os grupos de ações/filtros da tabela */
+body.wn-active .tablenav .alignleft.actions {
+    margin-right: 8px !important;
+}

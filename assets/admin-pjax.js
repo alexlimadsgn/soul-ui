@@ -428,7 +428,8 @@
 
     // ── Upload Dropzone Enhancement ─────────────────────────────────
     // Transforma o form nativo .wp-upload-form numa dropzone customizada
-    // criando os elementos .wn-file-label e .wn-file-name que o CSS espera.
+    // no estilo do File Upload Dropzone do shadcn (área, ficheiro escolhido e
+    // botão "Instalar agora"). Usada no envio de plugins e de temas.
 
     function initUploadDropzone() {
         var form = document.querySelector('body.wn-active .wp-upload-form');
@@ -441,68 +442,82 @@
         var submitBtn = form.querySelector('input[type="submit"], button[type="submit"]');
         if (!fileInput) return;
 
-        // Oculta o botão de submit nativo — será acionado pelo nosso botão customizado
-        if (submitBtn) submitBtn.style.display = 'none';
+        // O submit nativo fica oculto (por classe, pois .button tem display com !important)
+        // e é acionado pelo botão "Instalar agora".
+        if (submitBtn) submitBtn.classList.add('wn-dz-native');
 
-        // Cria o botão customizado de escolha de ficheiro
-        var label = document.createElement('button');
-        label.type = 'button';
-        label.className = 'wn-file-label';
-        label.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Escolher ficheiro .zip';
-        form.appendChild(label);
+        var ICON_UPLOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>';
+        var ICON_ZIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12v-1"/><path d="M10 18v-2"/><path d="M10 7V6"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v16a2 2 0 0 0 .274 1.01"/><circle cx="10" cy="20" r="2"/></svg>';
+        var ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 
-        // Cria o span para exibir o nome do ficheiro selecionado
-        var fileNameEl = document.createElement('span');
-        fileNameEl.className = 'wn-file-name';
-        fileNameEl.textContent = '';
-        form.appendChild(fileNameEl);
+        var zone = document.createElement('div');
+        zone.className = 'wn-dz';
+        zone.innerHTML =
+            '<span class="wn-dz-icon">' + ICON_UPLOAD + '</span>' +
+            '<p class="wn-dz-title">Arraste e solte o ficheiro .zip aqui</p>' +
+            '<p class="wn-dz-sub">ou clique para escolher do seu computador</p>' +
+            '<button type="button" class="button wn-dz-browse">Escolher ficheiro</button>';
 
-        // Clicar no botão customizado: se não tem ficheiro, abre o seletor; se tem, submete
-        label.addEventListener('click', function () {
-            if (label.classList.contains('wn-file-label--ready')) {
-                // Submete o formulário
-                if (submitBtn) {
-                    submitBtn.click();
-                } else {
-                    form.submit();
-                }
+        var fileRow = document.createElement('div');
+        fileRow.className = 'wn-dz-file';
+        fileRow.hidden = true;
+        fileRow.innerHTML =
+            '<span class="wn-dz-file-icon">' + ICON_ZIP + '</span>' +
+            '<span class="wn-dz-file-text"><span class="wn-dz-file-name"></span><span class="wn-dz-file-size"></span></span>' +
+            '<button type="button" class="wn-dz-remove" aria-label="Remover ficheiro">' + ICON_X + '</button>';
+
+        var install = document.createElement('button');
+        install.type = 'button';
+        install.className = 'button button-primary wn-dz-install';
+        install.textContent = 'Instalar agora';
+        install.hidden = true;
+
+        form.appendChild(zone);
+        form.appendChild(fileRow);
+        form.appendChild(install);
+
+        function formatSize(bytes) {
+            if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB';
+        }
+
+        function sync() {
+            var file = fileInput.files && fileInput.files[0];
+            form.classList.toggle('wn-dz--ready', !!file);
+            zone.hidden = !!file;
+            fileRow.hidden = !file;
+            install.hidden = !file;
+            if (file) {
+                fileRow.querySelector('.wn-dz-file-name').textContent = file.name;
+                fileRow.querySelector('.wn-dz-file-size').textContent = formatSize(file.size);
+            }
+        }
+
+        // Qualquer clique na área (fora dos botões) abre o seletor
+        zone.addEventListener('click', function () { fileInput.click(); });
+        fileInput.addEventListener('change', sync);
+
+        fileRow.querySelector('.wn-dz-remove').addEventListener('click', function () {
+            fileInput.value = '';
+            sync();
+        });
+
+        install.addEventListener('click', function () {
+            install.disabled = true;
+            install.textContent = 'A instalar…';
+            if (submitBtn) {
+                submitBtn.click();
             } else {
-                fileInput.click();
+                form.submit();
             }
         });
 
-        // Quando um ficheiro é selecionado pelo input nativo
-        fileInput.addEventListener('change', function () {
-            if (fileInput.files && fileInput.files.length > 0) {
-                var fileName = fileInput.files[0].name;
-                fileNameEl.textContent = fileName;
-                label.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Instalar agora';
-                label.classList.add('wn-file-label--ready');
-                form.classList.remove('wn-dropzone--over');
-            } else {
-                fileNameEl.textContent = '';
-                label.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Escolher ficheiro .zip';
-                label.classList.remove('wn-file-label--ready');
-            }
-        });
-
-        // Clicar em qualquer parte da dropzone (exceto botão) abre o seletor
-        form.addEventListener('click', function (e) {
-            if (e.target === form || e.target.classList.contains('install-help') || e.target.tagName === 'P') {
-                if (!label.classList.contains('wn-file-label--ready')) {
-                    fileInput.click();
-                }
-            }
-        });
-
-        // Drag & Drop
-        form.addEventListener('dragenter', function (e) {
-            e.preventDefault();
-            form.classList.add('wn-dropzone--over');
-        });
-        form.addEventListener('dragover', function (e) {
-            e.preventDefault();
-            form.classList.add('wn-dropzone--over');
+        // Arrastar e soltar
+        ['dragenter', 'dragover'].forEach(function (type) {
+            form.addEventListener(type, function (e) {
+                e.preventDefault();
+                form.classList.add('wn-dropzone--over');
+            });
         });
         form.addEventListener('dragleave', function (e) {
             if (!form.contains(e.relatedTarget)) {
@@ -514,7 +529,6 @@
             form.classList.remove('wn-dropzone--over');
             var files = e.dataTransfer.files;
             if (files && files.length > 0) {
-                // Injeta os ficheiros no input nativo via DataTransfer
                 try {
                     var dt = new DataTransfer();
                     dt.items.add(files[0]);
