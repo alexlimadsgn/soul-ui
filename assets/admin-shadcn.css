@@ -1933,3 +1933,123 @@ body.wn-active select:focus {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--sh-ring) 35%, transparent) !important;
     outline: none !important;
 }
+
+/* ── Editor clássico (TinyMCE) no estilo shadcn ───────────────────────── */
+body.wn-active #post-body-content #postdivrich { margin-top: 16px !important; }
+body.wn-active .wp-editor-wrap .wp-editor-tools {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    background: transparent !important;
+    padding: 0 0 10px !important;
+    border: 0 !important;
+}
+body.wn-active .wp-editor-tools .wp-media-buttons { float: none !important; display: flex !important; gap: 8px !important; }
+body.wn-active .wp-editor-tools .wp-media-buttons .button { margin: 0 !important; height: 36px !important; }
+body.wn-active .wp-editor-tabs {
+    float: none !important;
+    display: inline-flex !important;
+    margin-left: auto !important;
+    padding: 3px !important;
+    gap: 2px !important;
+    background: var(--sh-muted) !important;
+    border-radius: var(--sh-radius) !important;
+}
+body.wn-active .wp-switch-editor {
+    float: none !important;
+    margin: 0 !important;
+    height: 28px !important;
+    padding: 0 12px !important;
+    line-height: 28px !important;
+    border: 0 !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    color: var(--sh-muted-fg) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    top: 0 !important;
+}
+body.wn-active .tmce-active .switch-tmce,
+body.wn-active .html-active .switch-html {
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+body.wn-active .wp-editor-container {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+body.wn-active .wp-editor-container .mce-panel,
+body.wn-active .wp-editor-container .mce-tinymce { border: 0 !important; box-shadow: none !important; background: var(--sh-bg) !important; }
+body.wn-active div.mce-toolbar-grp {
+    background: var(--sh-bg) !important;
+    border-bottom: 1px solid var(--sh-border) !important;
+    padding: 6px 8px !important;
+}
+body.wn-active div.mce-toolbar-grp > div { padding: 0 !important; }
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn,
+body.wn-active .qt-dfw { margin: 1px !important; }
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn {
+    border: 0 !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn button { padding: 6px !important; }
+body.wn-active .mce-toolbar .mce-ico { color: var(--sh-fg) !important; opacity: .8; }
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn:hover,
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn:focus { background: var(--sh-muted) !important; color: var(--sh-fg) !important; }
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn.mce-active,
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn.mce-active:hover { background: var(--sh-muted) !important; }
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn.mce-active .mce-ico { opacity: 1; }
+/* Separadores entre grupos */
+body.wn-active .mce-toolbar .mce-btn-group:not(:first-child) {
+    border-left: 1px solid var(--sh-border) !important;
+    margin-left: 4px !important;
+    padding-left: 4px !important;
+}
+body.wn-active .mce-toolbar .mce-container-body { display: flex; flex-wrap: wrap; align-items: center; }
+/* Seletor "Paragraph" */
+body.wn-active .mce-toolbar .mce-listbox,
+body.wn-active .mce-toolbar .mce-listbox:hover {
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    border-radius: 6px !important;
+}
+body.wn-active .mce-toolbar .mce-listbox:hover { background: var(--sh-muted) !important; }
+body.wn-active .mce-toolbar .mce-listbox button { padding: 5px 26px 5px 8px !important; }
+body.wn-active .mce-toolbar .mce-listbox .mce-txt { font-size: 13px !important; color: var(--sh-fg) !important; }
+/* Barra do modo Código */
+body.wn-active .quicktags-toolbar {
+    background: var(--sh-bg) !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--sh-border) !important;
+    padding: 6px 8px !important;
+}
+body.wn-active .quicktags-toolbar input.button.button-small {
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+    border-radius: 6px !important;
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+body.wn-active .quicktags-toolbar input.button.button-small:hover { background: var(--sh-muted) !important; }
+body.wn-active .wp-editor-area { border: 0 !important; }
+/* Rodapé (contagem de palavras) */
+body.wn-active #post-status-info {
+    border: 1px solid var(--sh-border) !important;
+    border-top: 0 !important;
+    border-radius: 0 0 12px 12px !important;
+    background: var(--sh-bg) !important;
+    box-shadow: none !important;
+}
+body.wn-active #post-status-info td { color: var(--sh-muted-fg) !important; font-size: 12px !important; padding: 4px 12px !important; }
+body.wn-active #postdivrich .wp-editor-container { border-radius: 12px 12px 0 0 !important; }
+body.wn-active #postdivrich #post-status-info { position: relative; z-index: 0; }
