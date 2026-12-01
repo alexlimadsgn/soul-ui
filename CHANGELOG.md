@@ -7,6 +7,13 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Interface
+- Camada visual no estilo shadcn/ui (`admin-shadcn.css`): fonte Inter, botões, campos, tabelas, abas e caixas com tokens neutros; botões primários seguem a cor do esquema.
+- Novo esquema de cores **Claro**, com a barra lateral clara.
+- Menu em duas colunas: coluna de módulos (Painel, Conteúdo, Loja, Marketing, Aparência, Plugins, Definições) e painel com o menu do módulo; plugins comuns são classificados automaticamente e o filtro `soul_ui_menu_module` permite reclassificar.
+- Painel novo e configurável por utilizador: visão geral, estado do conteúdo, gráfico de visitas (7D/1M/3M/1A), conteúdos mais acessados de qualquer tipo de post, tipos de conteúdo, acesso rápido, card do site e abas Atividade/Comentários/Agendados.
+- CSS/JS do plugin versionados pela data de modificação, para o navegador não usar cópias antigas.
+
 ### Segurança
 - Controle de acessos nega por padrão, mapeia telas filhas ao menu pai e retira capacidades das áreas não liberadas.
 - Gravação de acessos exige a tela "Gerir Acessos" e não permite alterar o próprio acesso.

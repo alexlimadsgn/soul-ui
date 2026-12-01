@@ -66,10 +66,10 @@ class WP_Analytics_DB {
         dbDelta($sql_events);
     }
 
-    public static function get_analytics_data(string $range = '7d'): array {
-        global $wpdb;
-        $table_name = self::get_hits_table();
-
+    /**
+     * Limites do período e do período anterior: [início, fim, início anterior, fim anterior, agrupar por hora].
+     */
+    public static function get_range_bounds(string $range): array {
         $now = current_time('timestamp');
 
         switch ($range) {
@@ -117,6 +117,53 @@ class WP_Analytics_DB {
                 $group_by_hour = false;
                 break;
         }
+
+        return [$start_time, $end_time, $prev_start, $prev_end, $group_by_hour];
+    }
+
+    /**
+     * Conteúdos mais acessados no período, de qualquer tipo de post (artigos, páginas,
+     * produtos, CPTs). Arquivos, categorias e pesquisas ficam de fora.
+     *
+     * @return array<int, array{post_id:int, post_type:string, views:int, visitors:int}>
+     */
+    public static function get_top_posts(string $range = '7d', int $limit = 5): array {
+        global $wpdb;
+        $table_name = self::get_hits_table();
+
+        [$start_time, $end_time] = self::get_range_bounds($range);
+
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT post_id, post_type, COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors
+             FROM {$table_name}
+             WHERE created_at BETWEEN %s AND %s
+               AND post_id > 0
+               AND post_type NOT IN ('taxonomy', 'archive', 'search')
+             GROUP BY post_id, post_type
+             ORDER BY views DESC
+             LIMIT %d",
+            date('Y-m-d H:i:s', $start_time),
+            date('Y-m-d H:i:s', $end_time),
+            max(1, $limit)
+        ));
+
+        $out = [];
+        foreach ((array) $rows as $row) {
+            $out[] = [
+                'post_id'   => (int) $row->post_id,
+                'post_type' => (string) $row->post_type,
+                'views'     => (int) $row->views,
+                'visitors'  => (int) $row->visitors,
+            ];
+        }
+        return $out;
+    }
+
+    public static function get_analytics_data(string $range = '7d'): array {
+        global $wpdb;
+        $table_name = self::get_hits_table();
+
+        [$start_time, $end_time, $prev_start, $prev_end, $group_by_hour] = self::get_range_bounds($range);
 
         $start_mysql = date('Y-m-d H:i:s', $start_time);
         $end_mysql   = date('Y-m-d H:i:s', $end_time);

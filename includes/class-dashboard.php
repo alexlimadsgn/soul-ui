@@ -1,13 +1,18 @@
 <?php
 /**
- * WP Notion UI — Dashboard
- * Replaces default dashboard with a modern KPI-driven interface matching the Paper design.
+ * Soul UI — Painel
+ * Substitui o painel do WordPress por seções configuráveis por utilizador:
+ * visão geral, estado do conteúdo, visitas, mais acessados, tipos de conteúdo,
+ * acesso rápido, card do site e atividade (abas).
  */
 
 defined('ABSPATH') || exit;
 
 class WP_Admin_UI_Dashboard
 {
+    const PREFS_META = 'wn_dashboard_sections';
+    const NONCE      = 'wn_dashboard';
+    const RANGES     = ['7d' => '7D', '30d' => '1M', '90d' => '3M', 'year' => '1A'];
 
     public static function init(): void
     {
@@ -15,6 +20,7 @@ class WP_Admin_UI_Dashboard
         add_action('welcome_panel', [__CLASS__, 'render_custom_dashboard']);
         add_action('admin_enqueue_scripts', [__CLASS__, 'enqueue_assets']);
         add_filter('get_user_metadata', [__CLASS__, 'force_welcome_panel'], 10, 4);
+        add_action('wp_ajax_wn_dashboard_prefs', [__CLASS__, 'ajax_save_prefs']);
     }
 
     public static function force_welcome_panel($value, $object_id, $meta_key, $single)
@@ -34,15 +40,138 @@ class WP_Admin_UI_Dashboard
     public static function enqueue_assets(): void
     {
         $screen = get_current_screen();
-        if ($screen && $screen->id === 'dashboard') {
-            wp_enqueue_style(
-                'wp-admin-dashboard',
-                WP_ADMIN_UI_URL . 'assets/admin-dashboard.css',
-                [],
-                WP_ADMIN_UI_VERSION
-            );
+        if (!$screen || $screen->id !== 'dashboard') {
+            return;
         }
+
+        wp_enqueue_style(
+            'wp-admin-dashboard',
+            WP_ADMIN_UI_URL . 'assets/admin-dashboard.css',
+            [],
+            WP_ADMIN_UI_VERSION
+        );
+
+        // No <head>, para o PJAX do Soul UI carregá-lo também ao chegar pelo menu.
+        // O endereço AJAX e o nonce ficam em data-* no próprio painel.
+        wp_enqueue_script(
+            'wn-admin-dashboard',
+            WP_ADMIN_UI_URL . 'assets/admin-dashboard.js',
+            [],
+            WP_ADMIN_UI_VERSION,
+            false
+        );
     }
+
+    /* ── Seções e preferências ─────────────────────────────────────────── */
+
+    /**
+     * Seções disponíveis: chave => [rótulo, coluna].
+     */
+    private static function sections(): array
+    {
+        return [
+            'overview' => ['Visão geral', 'main'],
+            'status'   => ['Estado do conteúdo', 'main'],
+            'visits'   => ['Visitas', 'main'],
+            'top'      => ['Mais acessados', 'main'],
+            'types'    => ['Tipos de conteúdo', 'main'],
+            'quick'    => ['Acesso rápido', 'main'],
+            'site'     => ['Card do site', 'side'],
+            'feed'     => ['Atividade', 'side'],
+        ];
+    }
+
+    /**
+     * Ordem e visibilidade escolhidas pelo utilizador (todas visíveis por padrão).
+     *
+     * @return array<int, array{key:string, on:bool}>
+     */
+    private static function prefs(): array
+    {
+        $all   = array_keys(self::sections());
+        $saved = get_user_meta(get_current_user_id(), self::PREFS_META, true);
+        $out   = [];
+
+        if (is_array($saved)) {
+            foreach ($saved as $row) {
+                $key = is_array($row) ? (string) ($row['key'] ?? '') : '';
+                if (in_array($key, $all, true) && !isset($out[$key])) {
+                    $out[$key] = ['key' => $key, 'on' => !empty($row['on'])];
+                }
+            }
+        }
+        // Seções novas (ou nunca salvas) entram visíveis no fim.
+        foreach ($all as $key) {
+            if (!isset($out[$key])) {
+                $out[$key] = ['key' => $key, 'on' => true];
+            }
+        }
+        return array_values($out);
+    }
+
+    public static function ajax_save_prefs(): void
+    {
+        check_ajax_referer(self::NONCE, 'nonce');
+        if (!current_user_can('read')) {
+            wp_send_json_error(['message' => 'Sem permissão.'], 403);
+        }
+
+        $all  = array_keys(self::sections());
+        $raw  = isset($_POST['sections']) ? json_decode(wp_unslash((string) $_POST['sections']), true) : null;
+        $rows = [];
+        foreach ((array) $raw as $row) {
+            $key = is_array($row) ? sanitize_key((string) ($row['key'] ?? '')) : '';
+            if (in_array($key, $all, true)) {
+                $rows[$key] = ['key' => $key, 'on' => !empty($row['on'])];
+            }
+        }
+        update_user_meta(get_current_user_id(), self::PREFS_META, array_values($rows));
+        wp_send_json_success();
+    }
+
+    /* ── Dados ─────────────────────────────────────────────────────────── */
+
+    private static function current_range(): string
+    {
+        $range = isset($_GET['wn_range']) ? sanitize_key(wp_unslash($_GET['wn_range'])) : '7d';
+        return isset(self::RANGES[$range]) ? $range : '7d';
+    }
+
+    /**
+     * Tipos de conteúdo públicos que o utilizador pode ver no menu.
+     */
+    private static function content_types(): array
+    {
+        $types = [];
+        foreach (get_post_types(['public' => true], 'objects') as $type) {
+            if ('attachment' === $type->name) {
+                continue;
+            }
+            $handle = 'post' === $type->name ? 'edit.php' : 'edit.php?post_type=' . $type->name;
+            if (self::is_menu_available($handle)) {
+                $types[$type->name] = $type;
+            }
+        }
+        return $types;
+    }
+
+    private static function list_url(string $type, array $args = []): string
+    {
+        $base = 'post' === $type ? 'edit.php' : 'edit.php?post_type=' . $type;
+        return add_query_arg($args, admin_url($base));
+    }
+
+    private static function format_number(int $n): string
+    {
+        return number_format_i18n($n);
+    }
+
+    private static function analytics_available(): bool
+    {
+        return class_exists('WP_Analytics_DB') && self::is_menu_available('wp-analytics');
+    }
+
+    /* ── Renderização ──────────────────────────────────────────────────── */
 
     public static function render_custom_dashboard(): void
     {
@@ -51,361 +180,567 @@ class WP_Admin_UI_Dashboard
             return;
         }
 
-        // ── Data Gathering ───────────────────────────────────────────────────
-        $user = wp_get_current_user();
-        $greeting = self::get_greeting($user->display_name);
-        $date = date_i18n('l, j \d\e F');
+        $user     = wp_get_current_user();
+        $types    = self::content_types();
+        $range    = self::current_range();
+        $sections = self::sections();
+        $prefs    = self::prefs();
 
-        $count_posts = wp_count_posts('post')->publish ?? 0;
-        $count_pages = wp_count_posts('page')->publish ?? 0;
-        $count_products = post_type_exists('product') ? (wp_count_posts('product')->publish ?? 0) : 0;
-
-        // Access Control
-        $can_see_posts = self::is_menu_available('edit.php');
-        $can_see_pages = self::is_menu_available('edit.php?post_type=page');
-        $can_see_media = self::is_menu_available('upload.php');
-        $can_see_plugins = self::is_menu_available('plugins.php');
-        $can_see_themes = self::is_menu_available('themes.php');
-        $can_see_options = self::is_menu_available('options-general.php');
-
-        // Health Status logic
-        $health_score = self::get_site_health_score();
-        $health_label = self::get_site_health_label($health_score);
-
-        // Public Post Types
-        $public_types = get_post_types(['public' => true], 'objects');
-        $allowed_types = [];
-
-        foreach ($public_types as $type_obj) {
-            $handle = ($type_obj->name === 'post') ? 'edit.php' : 'edit.php?post_type=' . $type_obj->name;
-            if (self::is_menu_available($handle)) {
-                $allowed_types[] = $type_obj->name;
-            }
-        }
-
-        $recent_posts = [];
-        if (!empty($allowed_types)) {
-            $recent_posts = get_posts([
-                'post_type' => $allowed_types,
-                'post_status' => 'publish',
-                'posts_per_page' => 5,
-                'orderby' => 'modified',
-            ]);
-        }
-
-        // Custom Post Types (excluindo os nativos post, page, attachment, product)
-        $custom_cpts = [];
-        $excluded_cpts = ['post', 'page', 'attachment', 'product'];
-        foreach ($public_types as $type_obj) {
-            if (in_array($type_obj->name, $excluded_cpts, true)) {
+        $main = '';
+        $side = '';
+        foreach ($prefs as $pref) {
+            if (!$pref['on']) {
                 continue;
             }
-            $handle = 'edit.php?post_type=' . $type_obj->name;
-            if (self::is_menu_available($handle)) {
-                $count_obj = wp_count_posts($type_obj->name);
-                $custom_cpts[] = [
-                    'slug'          => $type_obj->name,
-                    'label'         => $type_obj->labels->name ?: $type_obj->label,
-                    'singular_name' => $type_obj->labels->singular_name ?: $type_obj->label,
-                    'count'         => (int) ($count_obj->publish ?? 0),
-                    'list_url'      => admin_url('edit.php?post_type=' . $type_obj->name),
-                    'add_url'       => admin_url('post-new.php?post_type=' . $type_obj->name),
-                ];
+            $html = self::render_section($pref['key'], $types, $range);
+            if ('' === $html) {
+                continue;
+            }
+            if ('side' === $sections[$pref['key']][1]) {
+                $side .= $html;
+            } else {
+                $main .= $html;
             }
         }
+
+        $first_type = isset($types['post']) ? 'post' : (string) array_key_first($types);
+        $new_label  = $first_type ? ($types[$first_type]->labels->add_new_item ?? 'Adicionar') : '';
         ?>
-        <div id="wn-dashboard-wrap">
-
-            <!-- ── Top Greeting Header ───────────────────────────────────── -->
-            <div class="wn-dash-header-row">
-                <div class="wn-dash-greeting-wrap">
-                    <h1 class="wn-dash-greeting"><?php echo esc_html($greeting); ?></h1>
-                    <p class="wn-dash-date"><?php echo esc_html($date); ?></p>
+        <div id="wn-dashboard-wrap" class="dx" data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce(self::NONCE)); ?>">
+            <div class="dx-head">
+                <div>
+                    <h1><?php echo esc_html(self::get_greeting($user->display_name)); ?></h1>
+                    <p><?php echo esc_html(ucfirst(date_i18n('l, j \d\e F'))); ?> · aqui está o resumo do seu site.</p>
                 </div>
-            </div>
-
-            <!-- ── KPIs Row ──────────────────────────────────────────────── -->
-            <div class="wn-dash-kpis-grid">
-                
-                <!-- Health Card -->
-                <a href="<?php echo esc_url(admin_url('site-health.php')); ?>" class="wn-kpi-card wn-kpi-card--health">
-                    <div class="wn-kpi-chart-box">
-                        <svg viewBox="0 0 36 36" class="wn-kpi-circular-svg">
-                            <path class="wn-circle-bg" d="M18 2.084 a 15.915 15.915 0 0 1 0 31.831 a 15.915 15.915 0 0 1 0 -31.831" fill="none" stroke="rgba(0, 0, 0, 0.08)" stroke-width="3.2" />
-                            <path class="wn-circle-val" d="M18 2.084 a 15.915 15.915 0 0 1 0 31.831 a 15.915 15.915 0 0 1 0 -31.831" fill="none" stroke="#22C55E" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="<?php echo (int) $health_score; ?>, 100" />
-                        </svg>
-                        <div class="wn-kpi-chart-center">
-                            <span><?php echo (int) $health_score; ?>%</span>
-                        </div>
-                    </div>
-                    <div class="wn-kpi-health-meta">
-                        <div class="wn-kpi-title">Saúde do Site</div>
-                        <div class="wn-kpi-desc"><?php echo esc_html($health_label); ?></div>
-                        <div class="wn-kpi-status-tag">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M21.801 10A10 10 0 1 1 17 3.335" />
-                                <path d="m9 11 3 3L22 4" />
-                            </svg>
-                            <span>12</span>
-                        </div>
-                    </div>
-                    <svg class="wn-kpi-arrow-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8C8F94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M5 12h14" />
-                        <path d="m12 5 7 7-7 7" />
-                    </svg>
-                </a>
-
-                <!-- Posts KPI -->
-                <?php if ($can_see_posts): ?>
-                    <a href="<?php echo esc_url(admin_url('edit.php')); ?>" class="wn-kpi-card wn-kpi-card--stat">
-                        <div class="wn-stat-icon-wrap wn-stat-icon-wrap--posts">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2271B1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
-                                <path d="M14 2v4a2 2 0 0 0 2 2h4" />
-                                <path d="M10 9H8" />
-                                <path d="M16 13H8" />
-                                <path d="M16 17H8" />
-                            </svg>
-                        </div>
-                        <div class="wn-stat-meta">
-                            <span class="wn-stat-value"><?php echo (int) $count_posts; ?></span>
-                            <span class="wn-stat-label">Artigos</span>
-                        </div>
-                    </a>
-                <?php endif; ?>
-
-                <!-- Pages KPI -->
-                <?php if ($can_see_pages): ?>
-                    <a href="<?php echo esc_url(admin_url('edit.php?post_type=page')); ?>" class="wn-kpi-card wn-kpi-card--stat">
-                        <div class="wn-stat-icon-wrap wn-stat-icon-wrap--pages">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#72AEE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-                                <circle cx="9" cy="9" r="2" />
-                                <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-                            </svg>
-                        </div>
-                        <div class="wn-stat-meta">
-                            <span class="wn-stat-value"><?php echo (int) $count_pages; ?></span>
-                            <span class="wn-stat-label">Páginas</span>
-                        </div>
-                    </a>
-                <?php endif; ?>
-
-            </div>
-
-            <!-- ── Main Columns Grid ─────────────────────────────────────── -->
-            <div class="wn-dash-columns-grid">
-
-                <!-- Left Column: Quick Access & Theme CPTs -->
-                <div class="wn-dash-main-column">
-
-                    <!-- Acesso Rápido -->
-                    <div class="wn-dash-section-card">
-                        <div class="wn-dash-section-head">
-                            <h2 class="wn-dash-section-title">Acesso Rápido</h2>
-                            <p class="wn-dash-section-sub">Ferramentas e áreas essenciais do seu painel</p>
-                        </div>
-                        <div class="wn-quick-access-grid">
-
-                            <?php if ($can_see_posts): ?>
-                                <a href="<?php echo esc_url(admin_url('post-new.php')); ?>" class="wn-quick-item">
-                                    <div class="wn-quick-icon-wrap wn-quick-icon--posts">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2271B1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
-                                            <path d="M14 2v4a2 2 0 0 0 2 2h4" />
-                                            <path d="M10 9H8" />
-                                            <path d="M16 13H8" />
-                                            <path d="M16 17H8" />
-                                        </svg>
-                                    </div>
-                                    <div class="wn-quick-text">
-                                        <span class="wn-quick-title">Novo Artigo</span>
-                                        <span class="wn-quick-desc">Publicar novo artigo</span>
-                                    </div>
-                                    <svg class="wn-quick-arrow" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8C8F94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M5 12h14" />
-                                        <path d="m12 5 7 7-7 7" />
-                                    </svg>
-                                </a>
-                            <?php endif; ?>
-
-                            <?php if ($can_see_pages): ?>
-                                <a href="<?php echo esc_url(admin_url('post-new.php?post_type=page')); ?>" class="wn-quick-item">
-                                    <div class="wn-quick-icon-wrap wn-quick-icon--pages">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#72AEE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-                                            <circle cx="9" cy="9" r="2" />
-                                            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-                                        </svg>
-                                    </div>
-                                    <div class="wn-quick-text">
-                                        <span class="wn-quick-title">Nova Página</span>
-                                        <span class="wn-quick-desc">Criar nova página</span>
-                                    </div>
-                                    <svg class="wn-quick-arrow" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8C8F94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M5 12h14" />
-                                        <path d="m12 5 7 7-7 7" />
-                                    </svg>
-                                </a>
-                            <?php endif; ?>
-
-                            <?php if ($can_see_media): ?>
-                                <a href="<?php echo esc_url(admin_url('upload.php')); ?>" class="wn-quick-item">
-                                    <div class="wn-quick-icon-wrap wn-quick-icon--media">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00A32A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-                                            <circle cx="9" cy="9" r="2" />
-                                            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-                                        </svg>
-                                    </div>
-                                    <div class="wn-quick-text">
-                                        <span class="wn-quick-title">Biblioteca de Mídia</span>
-                                        <span class="wn-quick-desc">Gerir imagens e ficheiros</span>
-                                    </div>
-                                    <svg class="wn-quick-arrow" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8C8F94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M5 12h14" />
-                                        <path d="m12 5 7 7-7 7" />
-                                    </svg>
-                                </a>
-                            <?php endif; ?>
-
-                            <?php if ($can_see_plugins): ?>
-                                <a href="<?php echo esc_url(admin_url('plugins.php')); ?>" class="wn-quick-item">
-                                    <div class="wn-quick-icon-wrap wn-quick-icon--plugins">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A3B745" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M12 22v-5" />
-                                            <path d="M9 8V2" />
-                                            <path d="M15 8V2" />
-                                            <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
-                                        </svg>
-                                    </div>
-                                    <div class="wn-quick-text">
-                                        <span class="wn-quick-title">Plugins</span>
-                                        <span class="wn-quick-desc">Gerir extensões ativas</span>
-                                    </div>
-                                    <svg class="wn-quick-arrow" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8C8F94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M5 12h14" />
-                                        <path d="m12 5 7 7-7 7" />
-                                    </svg>
-                                </a>
-                            <?php endif; ?>
-
-                            <?php if ($can_see_themes): ?>
-                                <a href="<?php echo esc_url(admin_url('themes.php')); ?>" class="wn-quick-item">
-                                    <div class="wn-quick-icon-wrap wn-quick-icon--themes">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D63638" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <circle cx="13.5" cy="6.5" r=".5" fill="#D63638" stroke="#D63638" stroke-width="2" />
-                                            <circle cx="17.5" cy="10.5" r=".5" fill="#D63638" stroke="#D63638" stroke-width="2" />
-                                            <circle cx="8.5" cy="7.5" r=".5" fill="#D63638" stroke="#D63638" stroke-width="2" />
-                                            <circle cx="6.5" cy="12.5" r=".5" fill="#D63638" stroke="#D63638" stroke-width="2" />
-                                            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
-                                        </svg>
-                                    </div>
-                                    <div class="wn-quick-text">
-                                        <span class="wn-quick-title">Aparência & Temas</span>
-                                        <span class="wn-quick-desc">Personalizar design</span>
-                                    </div>
-                                    <svg class="wn-quick-arrow" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8C8F94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M5 12h14" />
-                                        <path d="m12 5 7 7-7 7" />
-                                    </svg>
-                                </a>
-                            <?php endif; ?>
-
-                            <?php if ($can_see_options): ?>
-                                <a href="<?php echo esc_url(admin_url('options-general.php')); ?>" class="wn-quick-item">
-                                    <div class="wn-quick-icon-wrap wn-quick-icon--settings">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#646970" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-                                            <circle cx="12" cy="12" r="3" />
-                                        </svg>
-                                    </div>
-                                    <div class="wn-quick-text">
-                                        <span class="wn-quick-title">Configurações</span>
-                                        <span class="wn-quick-desc">Definições do site</span>
-                                    </div>
-                                    <svg class="wn-quick-arrow" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8C8F94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M5 12h14" />
-                                        <path d="m12 5 7 7-7 7" />
-                                    </svg>
-                                </a>
-                            <?php endif; ?>
-
-                        </div>
-                    </div>
-
-                    <!-- Tipos de Conteúdo do Tema -->
-                    <?php if (!empty($custom_cpts)): ?>
-                        <div class="wn-dash-section-card">
-                            <div class="wn-dash-section-head">
-                                <h2 class="wn-dash-section-title">Tipos de Conteúdo do Tema</h2>
-                                <p class="wn-dash-section-sub">Módulos e conteúdos personalizados registrados no site</p>
-                            </div>
-                            <div class="wn-cpt-cards-grid">
-                                <?php foreach ($custom_cpts as $cpt): ?>
-                                    <div class="wn-cpt-item-card">
-                                        <a href="<?php echo esc_url($cpt['list_url']); ?>" class="wn-cpt-item-left">
-                                            <div class="wn-cpt-item-icon">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                    <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" />
-                                                </svg>
-                                            </div>
-                                            <div class="wn-cpt-item-info">
-                                                <span class="wn-cpt-item-title"><?php echo esc_html($cpt['label']); ?></span>
-                                                <span class="wn-cpt-item-count"><?php echo esc_html($cpt['count'] . ' ' . ($cpt['count'] === 1 ? 'item' : 'items')); ?></span>
-                                            </div>
-                                        </a>
-                                        <a href="<?php echo esc_url($cpt['add_url']); ?>" class="wn-cpt-add-btn" title="Adicionar <?php echo esc_attr($cpt['singular_name']); ?>">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1D2327" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M5 12h14" />
-                                                <path d="M12 5v14" />
-                                            </svg>
-                                            <span>Novo</span>
-                                        </a>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-                        </div>
+                <div class="dx-head-actions">
+                    <button type="button" class="button dx-customize-btn" aria-expanded="false" aria-controls="dx-customize">
+                        <i data-lucide="layout-grid"></i>Personalizar
+                    </button>
+                    <?php if ($first_type): ?>
+                        <a class="button button-primary" href="<?php echo esc_url(admin_url('post-new.php' . ('post' === $first_type ? '' : '?post_type=' . $first_type))); ?>">
+                            <i data-lucide="plus"></i><?php echo esc_html($new_label); ?>
+                        </a>
                     <?php endif; ?>
-
                 </div>
-
-                <!-- Right Column: Recent Activity -->
-                <div class="wn-dash-side-column">
-                    <div class="wn-dash-section-card wn-dash-activity-card">
-                        <div class="wn-dash-section-head">
-                            <h2 class="wn-dash-section-title">Atividade Recente</h2>
-                        </div>
-                        <div class="wn-dash-activity-list">
-                            <?php if (!empty($recent_posts)): ?>
-                                <?php foreach ($recent_posts as $p): ?>
-                                    <a href="<?php echo get_edit_post_link($p->ID); ?>" class="wn-activity-item-row">
-                                        <div class="wn-activity-row-icon">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3858E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
-                                                <path d="M14 2v4a2 2 0 0 0 2 2h4" />
-                                                <path d="M10 9H8" />
-                                                <path d="M16 13H8" />
-                                                <path d="M16 17H8" />
-                                            </svg>
-                                        </div>
-                                        <div class="wn-activity-row-meta">
-                                            <span class="wn-activity-row-title"><?php echo esc_html($p->post_title ?: '(Sem título)'); ?></span>
-                                            <span class="wn-activity-row-time"><?php echo esc_html(human_time_diff(get_post_modified_time('U', false, $p)) . ' atrás'); ?></span>
-                                        </div>
-                                    </a>
-                                <?php endforeach; ?>
-                            <?php else: ?>
-                                <p class="wn-no-activity">Nenhuma atividade recente registrada.</p>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                </div>
-
             </div>
 
+            <?php self::render_customizer($prefs, $sections); ?>
+
+            <div class="dx-grid<?php echo '' === $side ? ' is-single' : ''; ?>">
+                <div class="dx-main"><?php echo $main; // phpcs:ignore WordPress.Security.EscapeOutput -- montado com esc_* em cada seção ?></div>
+                <?php if ('' !== $side): ?>
+                    <aside class="dx-side"><?php echo $side; // phpcs:ignore WordPress.Security.EscapeOutput ?></aside>
+                <?php endif; ?>
+            </div>
         </div>
         <?php
+    }
+
+    private static function render_customizer(array $prefs, array $sections): void
+    {
+        ?>
+        <div id="dx-customize" class="dx-card dx-customize" hidden>
+            <div class="dx-customize-head">
+                <strong>Personalizar painel</strong>
+                <span class="dx-muted">Escolha as seções e a ordem. Fica guardado para o seu utilizador.</span>
+            </div>
+            <ul class="dx-customize-list">
+                <?php foreach ($prefs as $pref): ?>
+                    <li data-key="<?php echo esc_attr($pref['key']); ?>">
+                        <label>
+                            <input type="checkbox" <?php checked($pref['on']); ?>>
+                            <span><?php echo esc_html($sections[$pref['key']][0]); ?></span>
+                            <span class="dx-muted"><?php echo 'side' === $sections[$pref['key']][1] ? 'Coluna lateral' : 'Coluna principal'; ?></span>
+                        </label>
+                        <span class="dx-order">
+                            <button type="button" class="dx-move" data-dir="-1" aria-label="Subir"><i data-lucide="chevron-up"></i></button>
+                            <button type="button" class="dx-move" data-dir="1" aria-label="Descer"><i data-lucide="chevron-down"></i></button>
+                        </span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <div class="dx-customize-foot">
+                <button type="button" class="button dx-customize-cancel">Cancelar</button>
+                <button type="button" class="button button-primary dx-customize-save">Guardar</button>
+            </div>
+        </div>
+        <?php
+    }
+
+    private static function render_section(string $key, array $types, string $range): string
+    {
+        ob_start();
+        switch ($key) {
+            case 'overview':
+                self::section_overview($types);
+                break;
+            case 'status':
+                self::section_status($types);
+                break;
+            case 'visits':
+                self::section_visits($range);
+                break;
+            case 'top':
+                self::section_top($range);
+                break;
+            case 'types':
+                self::section_types($types);
+                break;
+            case 'quick':
+                self::section_quick();
+                break;
+            case 'site':
+                self::section_site();
+                break;
+            case 'feed':
+                self::section_feed($types);
+                break;
+        }
+        return (string) ob_get_clean();
+    }
+
+    private static function section_head(string $title, string $link_label = '', string $link_url = ''): void
+    {
+        ?>
+        <div class="dx-section-title">
+            <h2><?php echo esc_html($title); ?></h2>
+            <?php if ($link_url): ?>
+                <a class="dx-link" href="<?php echo esc_url($link_url); ?>"><?php echo esc_html($link_label); ?><i data-lucide="arrow-right"></i></a>
+            <?php endif; ?>
+        </div>
+        <?php
+    }
+
+    private static function section_overview(array $types): void
+    {
+        $score = self::get_site_health_score();
+        $color = $score >= 80 ? '#16a34a' : ($score >= 50 ? '#f59e0b' : '#dc2626');
+        $dash  = round($score * 0.974, 1); // circunferência ≈ 97,4 para r = 15,5
+        $cards = array_slice($types, 0, 3, true);
+        ?>
+        <section class="dx-section">
+            <?php self::section_head('Visão geral'); ?>
+            <div class="dx-kpis" style="--dx-cols: <?php echo (int) count($cards); ?>">
+                <a class="dx-card dx-kpi" href="<?php echo esc_url(admin_url('site-health.php')); ?>">
+                    <svg class="dx-ring" viewBox="0 0 36 36" aria-hidden="true">
+                        <circle cx="18" cy="18" r="15.5" fill="none" stroke="#f4f4f5" stroke-width="3.5"/>
+                        <circle cx="18" cy="18" r="15.5" fill="none" stroke="<?php echo esc_attr($color); ?>" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="<?php echo esc_attr($dash); ?> 100" transform="rotate(-90 18 18)"/>
+                        <text x="18" y="21.5" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor"><?php echo (int) $score; ?></text>
+                    </svg>
+                    <div>
+                        <div class="dx-kpi-label">Saúde do site</div>
+                        <div class="dx-kpi-value dx-kpi-value--sm"><?php echo esc_html(self::get_site_health_label($score)); ?></div>
+                    </div>
+                </a>
+                <?php foreach ($cards as $name => $type):
+                    $count = (int) (wp_count_posts($name)->publish ?? 0); ?>
+                    <a class="dx-card dx-kpi" href="<?php echo esc_url(self::list_url($name)); ?>">
+                        <span class="dx-ico"><i data-lucide="<?php echo esc_attr(self::type_icon($name)); ?>"></i></span>
+                        <div>
+                            <div class="dx-kpi-label"><?php echo esc_html($type->labels->name); ?></div>
+                            <div class="dx-kpi-value"><?php echo esc_html(self::format_number($count)); ?></div>
+                        </div>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        </section>
+        <?php
+    }
+
+    private static function section_status(array $types): void
+    {
+        $statuses = [
+            'publish' => ['Publicados', '#16a34a'],
+            'draft'   => ['Rascunhos', '#a1a1aa'],
+            'pending' => ['Pendentes', '#f59e0b'],
+            'future'  => ['Agendados', '#3b82f6'],
+            'trash'   => ['Lixeira', '#ef4444'],
+        ];
+        $totals = array_fill_keys(array_keys($statuses), 0);
+        $detail = array_fill_keys(array_keys($statuses), []);
+        foreach ($types as $name => $type) {
+            $counts = wp_count_posts($name);
+            foreach ($statuses as $status => $_) {
+                $n = (int) ($counts->$status ?? 0);
+                $totals[$status] += $n;
+                if ($n) {
+                    $detail[$status][] = $type->labels->name . ': ' . $n;
+                }
+            }
+        }
+        $main_type = isset($types['post']) ? 'post' : (string) array_key_first($types);
+        ?>
+        <section class="dx-section">
+            <?php self::section_head('Estado do conteúdo'); ?>
+            <div class="dx-status">
+                <?php foreach ($statuses as $status => [$label, $color]): ?>
+                    <a class="dx-card dx-st" href="<?php echo esc_url(self::list_url($main_type, ['post_status' => $status])); ?>"
+                        title="<?php echo esc_attr(implode(' · ', $detail[$status]) ?: 'Nenhum'); ?>">
+                        <div class="dx-st-top"><span class="dx-sq" style="background: <?php echo esc_attr($color); ?>"></span><?php echo esc_html($label); ?></div>
+                        <div class="dx-st-value"><?php echo esc_html(self::format_number($totals[$status])); ?></div>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        </section>
+        <?php
+    }
+
+    private static function section_visits(string $range): void
+    {
+        if (!self::analytics_available()) {
+            return;
+        }
+        $data = WP_Analytics_DB::get_analytics_data($range);
+        $diff = (float) ($data['views_diff'] ?? 0);
+        ?>
+        <section class="dx-section">
+            <?php self::section_head('Visitas', 'Abrir Analytics', admin_url('admin.php?page=wp-analytics')); ?>
+            <div class="dx-card dx-chart">
+                <div class="dx-chart-head">
+                    <div>
+                        <div class="dx-eyebrow">Visualizações no período</div>
+                        <div class="dx-big">
+                            <?php echo esc_html(self::format_number((int) ($data['total_views'] ?? 0))); ?>
+                            <span class="dx-trend <?php echo $diff >= 0 ? 'dx-up' : 'dx-down'; ?>"><?php echo esc_html(($diff >= 0 ? '+' : '') . number_format_i18n($diff, 1) . '%'); ?></span>
+                        </div>
+                        <div class="dx-legend">
+                            <span><i class="dx-legend-views"></i>Visualizações</span>
+                            <span><i class="dx-legend-visitors"></i>Visitantes únicos · <?php echo esc_html(self::format_number((int) ($data['total_visitors'] ?? 0))); ?></span>
+                        </div>
+                    </div>
+                    <nav class="dx-seg" aria-label="Período">
+                        <?php foreach (self::RANGES as $key => $label): ?>
+                            <a href="<?php echo esc_url(add_query_arg('wn_range', $key, admin_url('index.php'))); ?>" class="<?php echo $key === $range ? 'is-on' : ''; ?>"><?php echo esc_html($label); ?></a>
+                        <?php endforeach; ?>
+                    </nav>
+                </div>
+                <?php echo self::chart_svg((array) ($data['chart_data'] ?? [])); // phpcs:ignore WordPress.Security.EscapeOutput -- SVG montado com valores numéricos e esc_html ?>
+            </div>
+        </section>
+        <?php
+    }
+
+    /**
+     * Gráfico de linha (visualizações + visitantes) em SVG, desenhado no servidor.
+     */
+    private static function chart_svg(array $points): string
+    {
+        $count = count($points);
+        if ($count < 2) {
+            return '<p class="dx-empty">Ainda não há visitas registradas neste período.</p>';
+        }
+
+        $w = 760;
+        $h = 190;
+        $pad = 8;
+        $max = 1;
+        foreach ($points as $p) {
+            $max = max($max, (int) ($p['views'] ?? 0));
+        }
+        $max = (int) ceil($max * 1.15);
+
+        $coords = static function (string $key) use ($points, $count, $w, $h, $pad, $max): array {
+            $out = [];
+            foreach (array_values($points) as $i => $p) {
+                $x = $pad + $i * ($w - 2 * $pad) / ($count - 1);
+                $y = $h - $pad - ((int) ($p[$key] ?? 0)) / $max * ($h - 2 * $pad);
+                $out[] = [round($x, 1), round($y, 1)];
+            }
+            return $out;
+        };
+        $line = static function (array $c): string {
+            return 'M' . implode(' L', array_map(static fn($p) => $p[0] . ',' . $p[1], $c));
+        };
+
+        $views    = $coords('views');
+        $visitors = $coords('visitors');
+        $area     = $line($views) . ' L' . end($views)[0] . ',' . ($h - $pad) . ' L' . $pad . ',' . ($h - $pad) . ' Z';
+
+        $grid = '';
+        foreach ([0.25, 0.5, 0.75] as $f) {
+            $y = round($pad + $f * ($h - 2 * $pad), 1);
+            $grid .= '<line x1="0" x2="' . $w . '" y1="' . $y . '" y2="' . $y . '" class="dx-grid-line"/>';
+        }
+
+        $labels = '';
+        $step = max(1, (int) ceil($count / 8));
+        foreach (array_values($points) as $i => $p) {
+            if ($i % $step !== 0) {
+                continue;
+            }
+            $x = round($pad + $i * ($w - 2 * $pad) / ($count - 1), 1);
+            // Primeiro e último rótulos alinhados à borda para não serem cortados.
+            $anchor = 0 === $i ? 'start' : ($i === $count - 1 ? 'end' : 'middle');
+            $labels .= '<text x="' . $x . '" y="' . ($h + 16) . '" text-anchor="' . $anchor . '">' . esc_html((string) ($p['label'] ?? '')) . '</text>';
+        }
+
+        return '<svg class="dx-svg" viewBox="0 0 ' . $w . ' ' . ($h + 22) . '" preserveAspectRatio="none" role="img" aria-label="Gráfico de visitas">'
+            . $grid
+            . '<path d="' . $area . '" class="dx-area"/>'
+            . '<path d="' . $line($views) . '" class="dx-line-views"/>'
+            . '<path d="' . $line($visitors) . '" class="dx-line-visitors"/>'
+            . '<g class="dx-axis">' . $labels . '</g></svg>';
+    }
+
+    private static function section_top(string $range): void
+    {
+        if (!self::analytics_available()) {
+            return;
+        }
+        $rows = [];
+        foreach (WP_Analytics_DB::get_top_posts($range, 8) as $row) {
+            $post = get_post($row['post_id']);
+            if (!$post || 'trash' === $post->post_status) {
+                continue;
+            }
+            $type = get_post_type_object($post->post_type);
+            $rows[] = [
+                'title'  => get_the_title($post) ?: '(sem título)',
+                'edit'   => get_edit_post_link($post->ID, 'url') ?: get_permalink($post),
+                'type'   => $type ? $type->labels->singular_name : $post->post_type,
+                'slug'   => $post->post_type,
+                'views'  => $row['views'],
+                'edited' => human_time_diff((int) get_post_modified_time('U', true, $post), time()),
+            ];
+            if (count($rows) >= 5) {
+                break;
+            }
+        }
+        $max = $rows ? max(array_column($rows, 'views')) : 1;
+        $label = self::RANGES[$range] ?? '7D';
+        ?>
+        <section class="dx-section">
+            <?php self::section_head('Mais acessados', 'Ver relatório', admin_url('admin.php?page=wp-analytics')); ?>
+            <div class="dx-card">
+                <?php if (!$rows): ?>
+                    <p class="dx-empty">Ainda não há visitas a conteúdos neste período.</p>
+                <?php else: ?>
+                    <table class="dx-table">
+                        <thead><tr><th>Conteúdo</th><th>Tipo</th><th class="num">Visitas (<?php echo esc_html($label); ?>)</th><th>Última edição</th></tr></thead>
+                        <tbody>
+                            <?php foreach ($rows as $r): ?>
+                                <tr>
+                                    <td class="dx-title"><a href="<?php echo esc_url($r['edit']); ?>"><?php echo esc_html($r['title']); ?></a></td>
+                                    <td><span class="dx-pill"><i style="background: <?php echo esc_attr(self::type_color($r['slug'])); ?>"></i><?php echo esc_html($r['type']); ?></span></td>
+                                    <td class="num"><span class="dx-bar"><b style="width: <?php echo (int) round($r['views'] / $max * 100); ?>%"></b></span><?php echo esc_html(self::format_number($r['views'])); ?></td>
+                                    <td class="dx-muted">há <?php echo esc_html($r['edited']); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php endif; ?>
+            </div>
+        </section>
+        <?php
+    }
+
+    private static function section_types(array $types): void
+    {
+        $custom = array_diff_key($types, array_flip(['post', 'page', 'product']));
+        if (!$custom) {
+            return;
+        }
+        ?>
+        <section class="dx-section">
+            <?php self::section_head('Tipos de conteúdo'); ?>
+            <div class="dx-quick">
+                <?php foreach ($custom as $name => $type):
+                    $count = (int) (wp_count_posts($name)->publish ?? 0); ?>
+                    <div class="dx-card dx-q">
+                        <span class="dx-ico"><i data-lucide="<?php echo esc_attr(self::type_icon($name)); ?>"></i></span>
+                        <a class="dx-q-text" href="<?php echo esc_url(self::list_url($name)); ?>">
+                            <span class="dx-q-title"><?php echo esc_html($type->labels->name); ?></span>
+                            <span class="dx-q-sub"><?php echo esc_html(sprintf(_n('%s item', '%s itens', $count, 'soul-ui'), self::format_number($count))); ?></span>
+                        </a>
+                        <a class="button dx-q-add" href="<?php echo esc_url(admin_url('post-new.php?post_type=' . $name)); ?>" aria-label="<?php echo esc_attr($type->labels->add_new_item ?? 'Adicionar'); ?>"><i data-lucide="plus"></i></a>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </section>
+        <?php
+    }
+
+    private static function section_quick(): void
+    {
+        $items = [];
+        if (self::is_menu_available('edit.php')) {
+            $items[] = ['plus', 'Novo artigo', 'Escrever e publicar', admin_url('post-new.php')];
+        }
+        if (self::is_menu_available('edit.php?post_type=page')) {
+            $items[] = ['file-plus', 'Nova página', 'Criar página', admin_url('post-new.php?post_type=page')];
+        }
+        if (self::is_menu_available('upload.php')) {
+            $items[] = ['upload', 'Enviar mídia', 'Imagens e ficheiros', admin_url('media-new.php')];
+        }
+        if (self::is_menu_available('themes.php')) {
+            $items[] = ['palette', 'Aparência', 'Temas e menus', admin_url('themes.php')];
+        }
+        if (self::is_menu_available('plugins.php')) {
+            $items[] = ['plug', 'Plugins', 'Gerir extensões', admin_url('plugins.php')];
+        }
+        if (self::is_menu_available('options-general.php')) {
+            $items[] = ['settings', 'Definições', 'Geral do site', admin_url('options-general.php')];
+        }
+        if (!$items) {
+            return;
+        }
+        ?>
+        <section class="dx-section">
+            <?php self::section_head('Acesso rápido'); ?>
+            <div class="dx-quick">
+                <?php foreach ($items as [$icon, $title, $sub, $url]): ?>
+                    <a class="dx-card dx-q" href="<?php echo esc_url($url); ?>">
+                        <span class="dx-ico"><i data-lucide="<?php echo esc_attr($icon); ?>"></i></span>
+                        <span class="dx-q-text"><span class="dx-q-title"><?php echo esc_html($title); ?></span><span class="dx-q-sub"><?php echo esc_html($sub); ?></span></span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        </section>
+        <?php
+    }
+
+    private static function section_site(): void
+    {
+        global $wp_version;
+        $name    = get_bloginfo('name');
+        $theme   = wp_get_theme();
+        $updates = function_exists('wp_get_update_data') ? (int) (wp_get_update_data()['counts']['total'] ?? 0) : 0;
+        $host    = wp_parse_url(home_url(), PHP_URL_HOST);
+        ?>
+        <section class="dx-card dx-site">
+            <div class="dx-site-top">
+                <div class="dx-site-logo"><?php echo esc_html(mb_strtoupper(mb_substr($name ?: 'W', 0, 1))); ?></div>
+                <div>
+                    <div class="dx-site-name"><?php echo esc_html($name); ?></div>
+                    <a class="dx-site-url" href="<?php echo esc_url(home_url('/')); ?>" target="_blank" rel="noopener"><?php echo esc_html($host); ?></a>
+                </div>
+            </div>
+            <dl class="dx-kv">
+                <dt>Tema</dt><dd><?php echo esc_html($theme->get('Name') . ' ' . $theme->get('Version')); ?></dd>
+                <dt>WordPress</dt><dd><?php echo esc_html($wp_version); ?></dd>
+                <dt>PHP</dt><dd><?php echo esc_html(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION); ?></dd>
+                <dt>Manutenção</dt>
+                <dd>
+                    <?php if (get_option('wpmc_active')): ?>
+                        <span class="dx-pill"><i style="background: #f59e0b"></i>Ativa</span>
+                    <?php else: ?>
+                        <span class="dx-pill"><i style="background: #16a34a"></i>Desligada</span>
+                    <?php endif; ?>
+                </dd>
+            </dl>
+            <?php if ($updates > 0 && current_user_can('update_core')): ?>
+                <div class="dx-update">
+                    <i data-lucide="circle-alert"></i>
+                    <span><?php echo esc_html(sprintf(_n('%s atualização disponível', '%s atualizações disponíveis', $updates, 'soul-ui'), number_format_i18n($updates))); ?></span>
+                    <a href="<?php echo esc_url(admin_url('update-core.php')); ?>">Ver</a>
+                </div>
+            <?php endif; ?>
+        </section>
+        <?php
+    }
+
+    private static function section_feed(array $types): void
+    {
+        $type_names = array_keys($types);
+
+        $recent = $type_names ? get_posts([
+            'post_type'      => $type_names,
+            'post_status'    => ['publish', 'draft', 'pending', 'future', 'private'],
+            'posts_per_page' => 6,
+            'orderby'        => 'modified',
+        ]) : [];
+
+        $scheduled = $type_names ? get_posts([
+            'post_type'      => $type_names,
+            'post_status'    => 'future',
+            'posts_per_page' => 6,
+            'orderby'        => 'date',
+            'order'          => 'ASC',
+        ]) : [];
+
+        $can_moderate = current_user_can('moderate_comments') && self::is_menu_available('edit-comments.php');
+        $comments = $can_moderate ? get_comments(['status' => 'hold', 'number' => 6]) : [];
+        $pending  = $can_moderate ? (int) wp_count_comments()->moderated : 0;
+        ?>
+        <section class="dx-card dx-feed-card" data-dx-tabs>
+            <div class="dx-tabs" role="tablist">
+                <button type="button" role="tab" class="is-on" data-tab="activity">Atividade</button>
+                <?php if ($can_moderate): ?>
+                    <button type="button" role="tab" data-tab="comments">Comentários<?php if ($pending): ?><b><?php echo (int) $pending; ?></b><?php endif; ?></button>
+                <?php endif; ?>
+                <button type="button" role="tab" data-tab="scheduled">Agendados<?php if ($scheduled): ?><b><?php echo count($scheduled); ?></b><?php endif; ?></button>
+            </div>
+
+            <div class="dx-feed" data-panel="activity">
+                <?php if (!$recent): ?>
+                    <p class="dx-empty">Nenhuma atividade recente.</p>
+                <?php endif; ?>
+                <?php foreach ($recent as $post):
+                    $type = get_post_type_object($post->post_type); ?>
+                    <a class="dx-feed-item" href="<?php echo esc_url(get_edit_post_link($post->ID, 'url')); ?>">
+                        <span class="dx-ico"><i data-lucide="<?php echo esc_attr(self::type_icon($post->post_type)); ?>"></i></span>
+                        <span>
+                            <span class="dx-feed-title"><?php echo esc_html(get_the_title($post) ?: '(sem título)'); ?></span>
+                            <span class="dx-feed-meta"><?php echo esc_html(($type ? $type->labels->singular_name : '') . ' · há ' . human_time_diff((int) get_post_modified_time('U', true, $post), time())); ?></span>
+                        </span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+
+            <?php if ($can_moderate): ?>
+                <div class="dx-feed" data-panel="comments" hidden>
+                    <?php if (!$comments): ?>
+                        <p class="dx-empty">Nenhum comentário a aguardar aprovação.</p>
+                    <?php endif; ?>
+                    <?php foreach ($comments as $comment): ?>
+                        <a class="dx-feed-item" href="<?php echo esc_url(admin_url('comment.php?action=editcomment&c=' . (int) $comment->comment_ID)); ?>">
+                            <span class="dx-ico"><i data-lucide="message-square"></i></span>
+                            <span>
+                                <span class="dx-feed-title"><?php echo esc_html($comment->comment_author ?: 'Anónimo'); ?></span>
+                                <span class="dx-feed-meta"><?php echo esc_html(wp_trim_words(wp_strip_all_tags($comment->comment_content), 10)); ?></span>
+                            </span>
+                        </a>
+                    <?php endforeach; ?>
+                    <?php if ($pending): ?>
+                        <a class="dx-feed-all" href="<?php echo esc_url(admin_url('edit-comments.php?comment_status=moderated')); ?>">Ver todos os pendentes</a>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+
+            <div class="dx-feed" data-panel="scheduled" hidden>
+                <?php if (!$scheduled): ?>
+                    <p class="dx-empty">Nada agendado.</p>
+                <?php endif; ?>
+                <?php foreach ($scheduled as $post): ?>
+                    <a class="dx-feed-item" href="<?php echo esc_url(get_edit_post_link($post->ID, 'url')); ?>">
+                        <span class="dx-ico"><i data-lucide="calendar-clock"></i></span>
+                        <span>
+                            <span class="dx-feed-title"><?php echo esc_html(get_the_title($post) ?: '(sem título)'); ?></span>
+                            <span class="dx-feed-meta"><?php echo esc_html(date_i18n('j M, H:i', strtotime($post->post_date))); ?></span>
+                        </span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        </section>
+        <?php
+    }
+
+    /* ── Auxiliares ────────────────────────────────────────────────────── */
+
+    private static function type_icon(string $type): string
+    {
+        $map = ['post' => 'file-text', 'page' => 'files', 'product' => 'package', 'attachment' => 'image'];
+        return $map[$type] ?? 'folder-open';
+    }
+
+    private static function type_color(string $type): string
+    {
+        $map = ['post' => '#3b82f6', 'page' => '#a855f7', 'product' => '#f59e0b'];
+        if (isset($map[$type])) {
+            return $map[$type];
+        }
+        $palette = ['#16a34a', '#0ea5e9', '#ec4899', '#14b8a6', '#8b5cf6'];
+        return $palette[abs(crc32($type)) % count($palette)];
     }
 
     private static function get_greeting(string $name): string
@@ -416,6 +751,15 @@ class WP_Admin_UI_Dashboard
         if ($hour < 18)
             return "Boa tarde, $name!";
         return "Boa noite, $name!";
+    }
+
+    private static function get_site_health_label(int $score): string
+    {
+        if ($score >= 80)
+            return 'Ótimo estado';
+        if ($score >= 50)
+            return 'Precisa de atenção';
+        return 'Estado crítico';
     }
 
     private static function get_site_health_score(): int
@@ -439,15 +783,6 @@ class WP_Admin_UI_Dashboard
 
         $score = 100 - ($critical * 12) - ($recommended * 4);
         return max(0, min(100, $score));
-    }
-
-    private static function get_site_health_label(int $score): string
-    {
-        if ($score >= 80)
-            return 'O seu site está em ótimas condições.';
-        if ($score >= 50)
-            return 'O seu site precisa de atenção.';
-        return 'Saúde do site está crítica.';
     }
 
     private static function is_menu_available(string $handle): bool
@@ -474,6 +809,3 @@ class WP_Admin_UI_Dashboard
         return false;
     }
 }
-
-
-
