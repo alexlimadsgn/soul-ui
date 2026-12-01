@@ -862,3 +862,187 @@ body.wn-active .wp-upload-form .wn-dz-install.button {
 body.wn-active .tablenav .alignleft.actions {
     margin-right: 8px !important;
 }
+
+/* ── Botão "Exibir" (opções de ecrã do WordPress) ──────────────────────── */
+
+body.wn-active .wn-view-opts {
+    position: relative !important;
+    display: inline-flex !important;
+}
+
+body.wn-active .tablenav .wn-view-opts {
+    float: right !important;
+    margin-left: 8px !important;
+}
+
+body.wn-active .wn-view-btn svg {
+    width: 15px;
+    height: 15px;
+}
+
+body.wn-active .wn-view-pop {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 1000;
+    width: 300px;
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 4px;
+    background: var(--sh-bg);
+    border: 1px solid var(--sh-border);
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.05);
+    text-align: left;
+}
+
+body.wn-active .wn-view-pop[hidden] {
+    display: none;
+}
+
+body.wn-active .wn-view-pop #adv-settings {
+    margin: 0;
+}
+
+body.wn-active .wn-view-pop fieldset {
+    float: none !important;
+    margin: 0 !important;
+    padding: 8px 10px !important;
+    border: 0 !important;
+}
+
+body.wn-active .wn-view-pop fieldset + fieldset {
+    border-top: 1px solid var(--sh-border) !important;
+}
+
+body.wn-active .wn-view-pop legend {
+    float: none !important;
+    margin: 0 0 6px !important;
+    padding: 0 !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .wn-view-pop fieldset label {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 6px 4px !important;
+    border-radius: 6px !important;
+    font-size: 14px !important;
+    color: var(--sh-fg) !important;
+    line-height: 1.3 !important;
+}
+
+body.wn-active .wn-view-pop fieldset.metabox-prefs label:hover {
+    background: var(--sh-muted) !important;
+}
+
+body.wn-active .wn-view-pop input[type="checkbox"],
+body.wn-active .wn-view-pop input[type="radio"] {
+    margin: 0 !important;
+}
+
+body.wn-active .wn-view-pop .screen-options label {
+    padding: 0 !important;
+    font-size: 13px !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .wn-view-pop .screen-per-page {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 6px 0 0 !important;
+}
+
+body.wn-active .wn-view-pop .submit {
+    margin: 0 !important;
+    padding: 8px 10px 10px !important;
+    border-top: 1px solid var(--sh-border);
+}
+
+body.wn-active .wn-view-pop .submit .button {
+    width: 100% !important;
+}
+
+@media screen and (max-width: 782px) {
+    body.wn-active .tablenav .wn-view-opts {
+        float: none !important;
+        margin-left: 0 !important;
+    }
+
+    body.wn-active .wn-view-pop {
+        width: min(300px, calc(100vw - 32px));
+    }
+}
+
+/* ── Caixas de seleção e rádios (mesmo tamanho em qualquer tela) ───────── */
+
+body.wn-active input[type="checkbox"],
+body.wn-active input[type="radio"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid #a1a1aa !important;
+    border-radius: 4px !important;
+    background: #ffffff center / 12px no-repeat !important;
+    box-shadow: none !important;
+    vertical-align: middle !important;
+    cursor: pointer;
+}
+
+body.wn-active input[type="radio"] {
+    border-radius: 50% !important;
+}
+
+body.wn-active input[type="checkbox"]::before,
+body.wn-active input[type="radio"]::before {
+    content: none !important;
+    display: none !important;
+}
+
+body.wn-active input[type="checkbox"]:checked {
+    border-color: var(--wn-accent, #18181b) !important;
+    background-color: var(--wn-accent, #18181b) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") !important;
+}
+
+body.wn-active input[type="radio"]:checked {
+    border-color: var(--wn-accent, #18181b) !important;
+    background: var(--wn-accent, #18181b) !important;
+    box-shadow: inset 0 0 0 3px #ffffff !important;
+}
+
+body.wn-active input[type="checkbox"]:focus-visible,
+body.wn-active input[type="radio"]:focus-visible {
+    outline: 2px solid var(--sh-ring) !important;
+    outline-offset: 2px !important;
+}
+
+body.wn-active input[type="checkbox"]:disabled,
+body.wn-active input[type="radio"]:disabled {
+    opacity: 0.5 !important;
+    cursor: not-allowed;
+}
+
+/* Campo de pesquisa mais estreito no computador, para caber o "Exibir" na mesma linha */
+@media screen and (min-width: 783px) {
+    body.wn-active p.search-box input[type="search"] {
+        width: 180px !important;
+        min-width: 0 !important;
+    }
+}
+
+/* "Aplicar" das opções de ecrã como botão primário */
+body.wn-active .wn-view-pop .submit input.button-primary,
+body.wn-active .wn-view-pop #screen-options-apply {
+    background: var(--wn-accent, #18181b) !important;
+    border-color: var(--wn-accent, #18181b) !important;
+    color: var(--wn-text-act, #ffffff) !important;
+}

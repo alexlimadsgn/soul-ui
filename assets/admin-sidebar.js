@@ -27,7 +27,9 @@
         setupFlyouts();
         setupModuleRail();
         tidyListTables();
+        setupScreenOptions();
         document.addEventListener('wp-pjax-loaded', tidyListTables);
+        document.addEventListener('wp-pjax-loaded', setupScreenOptions);
         setupMobileLayout();
         setupThemeFilterDrawer();
         setupTablePaginationControls();
@@ -253,6 +255,72 @@
     function tidyListTables() {
         document.querySelectorAll('.subsubsub .count').forEach(function (el) {
             el.textContent = el.textContent.replace(/[()]/g, '').trim();
+        });
+    }
+
+    // ── Opções de ecrã do WordPress num botão "Exibir" junto da tabela ─────────
+    // O painel nativo (#screen-meta) fica oculto pelo Soul UI; o formulário dele
+    // (#adv-settings) é levado para um menu suspenso na barra da tabela.
+
+    function setupScreenOptions() {
+        var form = document.getElementById('adv-settings');
+        var tablenav = document.querySelector('.tablenav.top');
+        if (!form || !tablenav || !document.querySelector('table.wp-list-table')) return;
+        if (document.querySelector('.wn-view-opts')) return;
+
+        var wrap = document.createElement('div');
+        wrap.className = 'wn-view-opts';
+        wrap.innerHTML =
+            '<button type="button" class="button wn-view-btn" aria-haspopup="true" aria-expanded="false">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>' +
+                'Exibir' +
+            '</button>' +
+            '<div class="wn-view-pop" hidden></div>';
+        wrap.querySelector('.wn-view-pop').appendChild(form);
+        // Ao lado da pesquisa (onde há espaço); sem pesquisa, no fim da barra da tabela.
+        var searchBox = document.querySelector('p.search-box');
+        if (searchBox) {
+            searchBox.appendChild(wrap);
+        } else {
+            var clear = tablenav.querySelector('br.clear');
+            tablenav.insertBefore(wrap, clear || null);
+        }
+
+        var btn = wrap.querySelector('.wn-view-btn');
+        var pop = wrap.querySelector('.wn-view-pop');
+
+        function close() { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+        btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            pop.hidden = !pop.hidden;
+            btn.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
+        });
+        document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) close(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+
+        // Colunas: mostra/oculta na hora e guarda (mesma chamada do WordPress, "hidden-columns").
+        // Define o estado pelo checkbox, então não conflita com o handler nativo, se existir.
+        form.addEventListener('change', function (e) {
+            var box = e.target;
+            if (!box.classList || !box.classList.contains('hide-column-tog')) return;
+            document.querySelectorAll('.column-' + box.value).forEach(function (cell) {
+                cell.style.display = box.checked ? '' : 'none';
+            });
+
+            var hidden = Array.prototype.filter.call(form.querySelectorAll('.hide-column-tog'), function (b) {
+                return !b.checked;
+            }).map(function (b) { return b.value; }).join(',');
+            var nonce = document.getElementById('screenoptionnonce');
+            var page = window.pagenow || cfg.screenId || '';
+            if (!nonce || !page) return;
+
+            var body = new FormData();
+            body.append('action', 'hidden-columns');
+            body.append('hidden', hidden);
+            body.append('screenoptionnonce', nonce.value);
+            body.append('page', page);
+            fetch(cfg.ajaxUrl || 'admin-ajax.php', { method: 'POST', body: body, credentials: 'same-origin' })
+                .catch(function () { /* a coluna já mudou na tela; só não ficou guardada */ });
         });
     }
 
