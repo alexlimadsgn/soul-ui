@@ -736,7 +736,8 @@
     // ── Table Rows Per Page Controls ──────────────────────────────────────────
 
     function setupTablePaginationControls() {
-        if (!window.jQuery) return;
+        // Itens por página ficam no popover "Exibir" (opções de ecrã); controle separado desativado.
+        if (!window.jQuery || !window.wnPerPageControl) return;
         var $ = window.jQuery;
 
         // Embaixo da tabela, junto da paginação (como nos data tables do shadcn);

@@ -1899,3 +1899,37 @@ body.wn-active.upload-php .media-toolbar select.attachment-filters {
     cursor: pointer;
 }
 .wn-toast-close:hover { background: var(--sh-muted, #f4f4f5); color: var(--sh-fg, #09090b); }
+
+/* ── Botões da barra da tabela: mesma altura/raio (inclui "Exibir") ───── */
+body.wn-active .tablenav .button,
+body.wn-active .tablenav input[type="submit"],
+body.wn-active .wn-view-opts .wn-view-btn {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 14px !important;
+    font-size: 13px !important;
+    line-height: 34px !important;
+    border-radius: var(--sh-radius) !important;
+    border: 1px solid var(--sh-border) !important;
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+    vertical-align: middle !important;
+}
+body.wn-active .wn-view-opts .wn-view-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    font-weight: 500 !important;
+}
+body.wn-active .tablenav .button:hover,
+body.wn-active .wn-view-opts .wn-view-btn:hover { background: var(--sh-accent) !important; }
+body.wn-active .tablenav .wn-view-opts { margin-top: 0 !important; align-items: center !important; }
+body.wn-active .wn-per-page-container { display: none !important; }
+
+/* Foco dos seletores no padrão shadcn (anel suave, sem borda azul) */
+body.wn-active select:focus {
+    border-color: var(--sh-ring) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sh-ring) 35%, transparent) !important;
+    outline: none !important;
+}
