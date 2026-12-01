@@ -1329,7 +1329,14 @@ body.wn-active .theme-overlay .theme-actions {
     box-sizing: border-box !important;
 }
 
-body.wn-active .theme-overlay .theme-actions > div {
+/* Mesma regra do WordPress: só o grupo de botões do estado atual (ativo/inativo) */
+body.wn-active .theme-overlay .theme-actions .active-theme,
+body.wn-active .theme-overlay.active .theme-actions .inactive-theme {
+    display: none !important;
+}
+
+body.wn-active .theme-overlay .theme-actions .inactive-theme,
+body.wn-active .theme-overlay.active .theme-actions .active-theme {
     display: flex !important;
     align-items: center !important;
     gap: 8px !important;
@@ -1562,4 +1569,66 @@ body.wn-active .filter-drawer .wn-sheet-head {
 body.wn-active #plugin-information-title.with-banner h2 {
     box-shadow: none !important;
     border-radius: 0 !important;
+}
+
+
+/* Janela de detalhes do tema centrada e acima do menu lateral (como a dos plugins) */
+body.wn-active .theme-overlay .theme-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 100000 !important;
+}
+
+body.wn-active .theme-overlay .theme-wrap {
+    position: fixed !important;
+    z-index: 100001 !important;
+    top: 32px !important;
+    bottom: 32px !important;
+    left: 50% !important;
+    right: auto !important;
+    width: min(1180px, calc(100vw - 48px)) !important;
+    transform: translateX(-50%) !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+body.wn-active .theme-overlay .theme-header {
+    position: relative !important;
+    flex-shrink: 0 !important;
+}
+
+body.wn-active .theme-overlay .theme-about {
+    position: relative !important;
+    top: 0 !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+}
+
+body.wn-active .theme-overlay .theme-actions {
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    flex-shrink: 0 !important;
+}
+
+@media screen and (max-width: 782px) {
+    body.wn-active .theme-overlay .theme-wrap {
+        top: 12px !important;
+        bottom: 12px !important;
+        width: calc(100vw - 24px) !important;
+    }
+
+    body.wn-active .theme-overlay .theme-about {
+        padding: 20px !important;
+    }
+
+    body.wn-active .theme-overlay .theme-actions {
+        flex-wrap: wrap !important;
+    }
 }
