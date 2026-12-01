@@ -5,6 +5,8 @@ class WP_Admin_UI_Assets {
 
     public static function init(): void {
         add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue' ] );
+        // Por último, para vencer os demais CSS do plugin na mesma especificidade.
+        add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_visual_layer' ], 99 );
         add_action( 'admin_head', [ __CLASS__, 'render_state_restorer' ], 1 );
         add_action( 'admin_body_open', [ __CLASS__, 'render_backgrounds' ], 1 );
         add_action( 'in_admin_header', [ __CLASS__, 'render_backgrounds' ], 1 );
@@ -64,6 +66,29 @@ class WP_Admin_UI_Assets {
             })(document.documentElement);
         </script>
         <?php
+    }
+
+    /**
+     * Camada visual no estilo shadcn/ui e fonte Inter, carregadas depois dos demais CSS.
+     */
+    public static function enqueue_visual_layer(): void {
+        if ( ! wp_style_is( 'wp-admin-core', 'enqueued' ) ) {
+            return;
+        }
+
+        wp_enqueue_style(
+            'wn-font-inter',
+            'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+            [],
+            null
+        );
+
+        wp_enqueue_style(
+            'wn-admin-shadcn',
+            WP_ADMIN_UI_URL . 'assets/admin-shadcn.css',
+            [ 'wp-admin-core', 'wn-font-inter' ],
+            WP_ADMIN_UI_VERSION
+        );
     }
 
     public static function enqueue(): void {
@@ -258,6 +283,13 @@ class WP_Admin_UI_Assets {
                 'accent'  => '#dd582e',
                 'text'    => '#f3d3d1',
                 'text_hi' => '#ffffff',
+            ],
+            'wn-light' => [
+                'bg'      => '#fafafa',
+                'hover'   => '#f4f4f5',
+                'accent'  => '#18181b',
+                'text'    => '#52525b',
+                'text_hi' => '#09090b',
             ],
             'modern' => [
                 'bg'      => '#1e1e1e',

@@ -134,6 +134,7 @@ class WP_Admin_UI_Adminbar {
 
         $theme_schemes = [
             'fresh'     => [ 'name' => 'WordPress (Padrão)', 'color' => '#2271B1' ],
+            'wn-light'  => [ 'name' => 'Claro',              'color' => '#E4E4E7' ],
             'modern'    => [ 'name' => 'Moderno',            'color' => '#3858E9' ],
             'blue'      => [ 'name' => 'Azul',               'color' => '#52ACCC' ],
             'coffee'    => [ 'name' => 'Café',               'color' => '#C7A589' ],

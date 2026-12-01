@@ -1,0 +1,426 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Soul UI — camada visual inspirada no shadcn/ui
+   Tokens zinc, bordas de 1px, raio 8px, tipografia Inter.
+───────────────────────────────────────────────────────────────────────────── */
+
+:root {
+    --sh-bg: #ffffff;
+    --sh-fg: #09090b;
+    --sh-muted: #f4f4f5;
+    --sh-muted-fg: #71717a;
+    --sh-border: #e4e4e7;
+    --sh-input: #e4e4e7;
+    --sh-ring: #a1a1aa;
+    --sh-primary: #18181b;
+    --sh-primary-fg: #fafafa;
+    --sh-accent: #f4f4f5;
+    --sh-destructive: #dc2626;
+    --sh-radius: 8px;
+    --sh-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+
+    --wn-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --wn-content-bg: #ffffff;
+}
+
+/* ── Base ───────────────────────────────────────────────────────────────── */
+
+body.wn-active,
+body.wn-active #wpwrap,
+body.wn-active #wpcontent,
+body.wn-active #wpbody-content {
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg);
+    font-family: var(--wn-font) !important;
+    -webkit-font-smoothing: antialiased;
+}
+
+body.wn-active .wrap h1,
+body.wn-active .wrap h1.wp-heading-inline {
+    font-size: 24px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    color: var(--sh-fg) !important;
+}
+
+/* ── Barra superior ─────────────────────────────────────────────────────── */
+
+body.wn-active #wn-adminbar,
+body.wn-active #wn-adminbar-bg {
+    background: rgba(255, 255, 255, 0.85) !important;
+    backdrop-filter: saturate(180%) blur(8px);
+    border-bottom: 1px solid var(--sh-border) !important;
+    box-shadow: none !important;
+}
+
+body.wn-active #wn-adminbar .wn-bar-badge-page {
+    background: transparent !important;
+    font-weight: 600 !important;
+    color: var(--sh-fg) !important;
+    font-size: 14px !important;
+}
+
+body.wn-active #wn-adminbar .wn-bar-search {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: var(--sh-radius) !important;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active #wn-adminbar .wn-bar-search-kbd {
+    background: var(--sh-muted) !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 4px !important;
+    color: var(--sh-muted-fg) !important;
+    font-size: 11px !important;
+}
+
+/* ── Botões ─────────────────────────────────────────────────────────────── */
+
+body.wn-active .button,
+body.wn-active .button-secondary,
+body.wn-active .page-title-action,
+body.wn-active input[type="submit"].button {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    border-radius: var(--sh-radius) !important;
+    border: 1px solid var(--sh-border) !important;
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+    text-shadow: none !important;
+    transition: background 120ms ease, border-color 120ms ease !important;
+}
+
+body.wn-active .button:hover,
+body.wn-active .page-title-action:hover {
+    background: var(--sh-accent) !important;
+    border-color: var(--sh-border) !important;
+    color: var(--sh-fg) !important;
+}
+
+/* Primário segue a cor de destaque do esquema escolhido */
+body.wn-active .button-primary,
+body.wn-active .page-title-action {
+    background: var(--wn-accent, var(--sh-primary)) !important;
+    border-color: var(--wn-accent, var(--sh-primary)) !important;
+    color: var(--wn-text-act, #ffffff) !important;
+}
+
+body.wn-active .button-primary:hover,
+body.wn-active .page-title-action:hover {
+    filter: brightness(0.92);
+    background: var(--wn-accent, var(--sh-primary)) !important;
+    border-color: var(--wn-accent, var(--sh-primary)) !important;
+    color: var(--wn-text-act, #ffffff) !important;
+}
+
+body.wn-active .button:focus,
+body.wn-active .button-primary:focus {
+    outline: none !important;
+    box-shadow: 0 0 0 2px var(--sh-bg), 0 0 0 4px var(--sh-ring) !important;
+}
+
+/* ── Campos ─────────────────────────────────────────────────────────────── */
+
+body.wn-active input[type="text"],
+body.wn-active input[type="search"],
+body.wn-active input[type="email"],
+body.wn-active input[type="url"],
+body.wn-active input[type="password"],
+body.wn-active input[type="number"],
+body.wn-active textarea,
+body.wn-active select {
+    min-height: 36px !important;
+    border: 1px solid var(--sh-input) !important;
+    border-radius: var(--sh-radius) !important;
+    background-color: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    font-size: 14px !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+
+body.wn-active input[type="text"]:focus,
+body.wn-active input[type="search"]:focus,
+body.wn-active input[type="email"]:focus,
+body.wn-active input[type="url"]:focus,
+body.wn-active input[type="password"]:focus,
+body.wn-active input[type="number"]:focus,
+body.wn-active textarea:focus,
+body.wn-active select:focus {
+    border-color: var(--sh-ring) !important;
+    box-shadow: 0 0 0 3px rgb(161 161 170 / 0.25) !important;
+    outline: none !important;
+}
+
+body.wn-active input[type="checkbox"] {
+    width: 16px !important;
+    height: 16px !important;
+    border: 1px solid #a1a1aa !important;
+    border-radius: 4px !important;
+    box-shadow: none !important;
+}
+
+body.wn-active input[type="checkbox"]:checked {
+    background: var(--sh-primary) !important;
+    border-color: var(--sh-primary) !important;
+}
+
+body.wn-active input[type="checkbox"]:checked::before {
+    filter: brightness(0) invert(1);
+}
+
+/* ── Abas (Tudo / Publicados) ───────────────────────────────────────────── */
+
+body.wn-active .subsubsub {
+    border-bottom: 1px solid var(--sh-border) !important;
+}
+
+body.wn-active .subsubsub a {
+    color: var(--sh-muted-fg) !important;
+    font-weight: 500 !important;
+    font-size: 14px !important;
+}
+
+body.wn-active .subsubsub a.current {
+    color: var(--sh-fg) !important;
+    box-shadow: inset 0 -2px 0 var(--sh-fg) !important;
+    border-color: var(--sh-fg) !important;
+}
+
+body.wn-active .subsubsub .count {
+    color: var(--sh-muted-fg) !important;
+    font-weight: 400 !important;
+}
+
+/* ── Tabelas ────────────────────────────────────────────────────────────── */
+
+body.wn-active table.wp-list-table {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: var(--sh-radius) !important;
+    box-shadow: none !important;
+    background: var(--sh-bg) !important;
+    overflow: hidden;
+}
+
+body.wn-active table.wp-list-table thead th,
+body.wn-active table.wp-list-table thead td,
+body.wn-active table.wp-list-table tfoot th,
+body.wn-active table.wp-list-table tfoot td {
+    background: var(--sh-bg) !important;
+    color: var(--sh-muted-fg) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    border-bottom: 1px solid var(--sh-border) !important;
+    height: 44px !important;
+}
+
+body.wn-active table.wp-list-table thead th a {
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active table.wp-list-table tbody tr,
+body.wn-active table.wp-list-table.striped > tbody > :nth-child(odd),
+body.wn-active table.wp-list-table.striped > tbody > :nth-child(even) {
+    background: var(--sh-bg) !important;
+}
+
+body.wn-active table.wp-list-table tbody td,
+body.wn-active table.wp-list-table tbody th {
+    border-bottom: 1px solid var(--sh-border) !important;
+    font-size: 14px !important;
+    color: var(--sh-fg) !important;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+}
+
+body.wn-active table.wp-list-table tbody tr:last-child td,
+body.wn-active table.wp-list-table tbody tr:last-child th {
+    border-bottom: 0 !important;
+}
+
+body.wn-active table.wp-list-table tbody tr:hover {
+    background: rgb(244 244 245 / 0.5) !important;
+}
+
+body.wn-active table.wp-list-table .row-title,
+body.wn-active table.wp-list-table strong > a {
+    color: var(--sh-fg) !important;
+    font-weight: 500 !important;
+}
+
+body.wn-active table.wp-list-table .row-actions a {
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .tablenav .displaying-num,
+body.wn-active .wn-per-page-label {
+    color: var(--sh-muted-fg) !important;
+    font-size: 13px !important;
+}
+
+/* ── Caixas (postbox) e avisos ──────────────────────────────────────────── */
+
+body.wn-active .postbox {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+
+body.wn-active .postbox-header {
+    border-bottom: 1px solid var(--sh-border) !important;
+}
+
+body.wn-active .postbox-header h2 {
+    font-weight: 600 !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active .notice,
+body.wn-active div.updated,
+body.wn-active div.error {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: var(--sh-radius) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+    border-left-width: 1px !important;
+}
+
+/* ── Painel (dashboard) ─────────────────────────────────────────────────── */
+
+body.wn-active #wn-dashboard-wrap .wn-dash-greeting {
+    font-size: 24px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-dash-date,
+body.wn-active #wn-dashboard-wrap .wn-dash-section-sub {
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-kpi-card,
+body.wn-active #wn-dashboard-wrap .wn-dash-section-card {
+    background: var(--sh-bg) !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-dash-date {
+    text-transform: none !important;
+    margin-top: 4px !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-dash-date::first-letter {
+    text-transform: uppercase;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-dash-header-row {
+    margin-bottom: 24px !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-stat-value {
+    font-size: 24px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-stat-label,
+body.wn-active #wn-dashboard-wrap .wn-quick-desc,
+body.wn-active #wn-dashboard-wrap .wn-activity-row-time,
+body.wn-active #wn-dashboard-wrap .wn-kpi-desc,
+body.wn-active #wn-dashboard-wrap .wn-cpt-item-count {
+    color: var(--sh-muted-fg) !important;
+}
+
+/* Ícones neutros, como no shadcn (sem fundos coloridos) */
+body.wn-active #wn-dashboard-wrap .wn-stat-icon-wrap,
+body.wn-active #wn-dashboard-wrap .wn-quick-icon-wrap,
+body.wn-active #wn-dashboard-wrap .wn-activity-row-icon,
+body.wn-active #wn-dashboard-wrap .wn-cpt-item-icon {
+    background: var(--sh-muted) !important;
+    color: var(--sh-fg) !important;
+    border: 0 !important;
+    border-radius: var(--sh-radius) !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-stat-icon-wrap svg,
+body.wn-active #wn-dashboard-wrap .wn-quick-icon-wrap svg,
+body.wn-active #wn-dashboard-wrap .wn-activity-row-icon svg,
+body.wn-active #wn-dashboard-wrap .wn-cpt-item-icon svg {
+    stroke: currentColor !important;
+}
+
+/* Atalhos e itens: fundo branco, borda fina, hover cinza */
+body.wn-active #wn-dashboard-wrap .wn-quick-item,
+body.wn-active #wn-dashboard-wrap .wn-cpt-item-card {
+    background: var(--sh-bg) !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: var(--sh-radius) !important;
+    box-shadow: none !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-quick-item:hover,
+body.wn-active #wn-dashboard-wrap .wn-cpt-item-card:hover {
+    background: var(--sh-accent) !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-cpt-cards-grid {
+    border: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-cpt-add-btn {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 6px !important;
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-dash-section-title {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: var(--sh-fg) !important;
+}
+
+/* ── Busca da lista ─────────────────────────────────────────────────────── */
+
+body.wn-active p.search-box {
+    gap: 8px !important;
+    margin-left: 12px !important;
+}
+
+body.wn-active p.search-box input[type="submit"],
+body.wn-active p.search-box .button {
+    background: var(--sh-bg) !important;
+    border: 1px solid var(--sh-border) !important;
+    color: var(--sh-fg) !important;
+    border-radius: var(--sh-radius) !important;
+    height: 36px !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+
+body.wn-active p.search-box input[type="submit"]:hover {
+    background: var(--sh-accent) !important;
+}
+
+body.wn-active .wn-per-page-select {
+    height: 36px !important;
+    min-height: 36px !important;
+    border-radius: var(--sh-radius) !important;
+    border-color: var(--sh-border) !important;
+}
