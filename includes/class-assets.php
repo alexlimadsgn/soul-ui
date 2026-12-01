@@ -56,7 +56,7 @@ class WP_Admin_UI_Assets {
                     html.classList.add('wn-collapsed');
                     html.style.setProperty('--wn-w', '56px');
                 } else {
-                    html.style.setProperty('--wn-w', '200px');
+                    html.style.setProperty('--wn-w', '304px');
                 }
 
                 // Fallback de segurança para garantir a exibição se o JS do rodapé falhar
@@ -118,6 +118,14 @@ class WP_Admin_UI_Assets {
             WP_ADMIN_UI_VERSION
         );
 
+
+        // ── Menu em duas colunas (módulos + painel) ─────────────────────────
+        wp_enqueue_style(
+            'wn-admin-shell',
+            WP_ADMIN_UI_URL . 'assets/admin-shell.css',
+            [ 'wp-admin-core' ],
+            WP_ADMIN_UI_VERSION
+        );
 
         // ── List Tables & Content Components ─────────────────────────────────
         wp_enqueue_style(
@@ -194,7 +202,7 @@ class WP_Admin_UI_Assets {
             'ajaxUrl'    => admin_url( 'admin-ajax.php' ),
             'nonce'      => wp_create_nonce( 'wp_admin_ui' ),
             'siteTitle'  => get_bloginfo( 'name' ),
-            'wFull'      => '200',
+            'wFull'      => '304',
             'wCollapsed' => '56',
             'screenId'   => $screen_id,
             'perPage'    => $current_per_page,

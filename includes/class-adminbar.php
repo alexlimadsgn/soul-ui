@@ -170,6 +170,7 @@ class WP_Admin_UI_Adminbar {
 
             <!-- Page title badge -->
             <div class="wn-bar-title">
+                <span class="wn-bar-module"></span>
                 <span class="wn-bar-badge-page"><?php echo esc_html( $page_title ); ?></span>
             </div>
 

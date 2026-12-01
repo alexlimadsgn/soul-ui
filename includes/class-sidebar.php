@@ -6,6 +6,7 @@ class WP_Admin_UI_Sidebar
 
     private static array $primary = [];
     private static array $secondary = [];
+    private static array $items = [];
 
     public static function init(): void
     {
@@ -31,6 +32,8 @@ class WP_Admin_UI_Sidebar
             'Funcionalidades' => [],
             'Administração' => [],
         ];
+
+        self::$items = [];
 
         if (!is_array($menu))
             return;
@@ -92,6 +95,10 @@ class WP_Admin_UI_Sidebar
                         ] );
                     }
                 }
+            }
+
+            if (strpos($slug, 'separator') === false) {
+                self::$items[] = $data;
             }
 
             // Normalize slug for comparison (ignore query args for core check)
@@ -231,27 +238,64 @@ class WP_Admin_UI_Sidebar
 
         $current_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
         $site_name = get_bloginfo('name');
+        $modules       = self::build_modules();
+        $active_module = self::active_module($modules, $current_url);
         ?>
-        <div id="wn-sidebar" role="navigation" aria-label="Navegação principal">
+        <div id="wn-sidebar" role="navigation" aria-label="Navegação principal" data-active-module="<?php echo esc_attr($active_module); ?>">
 
-            <div class="wn-site-header">
-                <div class="wn-site-icon">
-                    <?php echo self::icon_globe(); ?>
+            <nav class="wn-rail" aria-label="Módulos">
+                <a class="wn-rail-logo" href="<?php echo esc_url(admin_url()); ?>" title="<?php echo esc_attr($site_name); ?>">
+                    <?php echo esc_html(mb_strtoupper(mb_substr($site_name ?: 'W', 0, 1))); ?>
+                </a>
+                <?php foreach ($modules as $key => $mod):
+                    if ('definicoes' === $key): ?>
+                        <span class="wn-rail-sep" aria-hidden="true"></span>
+                    <?php endif; ?>
+                    <button type="button" class="wn-rail-btn<?php echo $key === $active_module ? ' is-active' : ''; ?>"
+                        data-module="<?php echo esc_attr($key); ?>" title="<?php echo esc_attr($mod['label']); ?>" aria-label="<?php echo esc_attr($mod['label']); ?>">
+                        <i data-lucide="<?php echo esc_attr($mod['icon']); ?>"></i>
+                        <?php if ($mod['count'] > 0): ?><span class="wn-rail-dot" aria-hidden="true"></span><?php endif; ?>
+                    </button>
+                <?php endforeach; ?>
+                <div class="wn-rail-bottom">
+                    <a class="wn-rail-btn" href="<?php echo esc_url(home_url('/')); ?>" target="_blank" rel="noopener" title="Ver site" aria-label="Ver site">
+                        <i data-lucide="external-link"></i>
+                    </a>
                 </div>
-                <span class="wn-site-name"><?php echo esc_html($site_name ?: 'WP-Press'); ?></span>
+            </nav>
+
+            <div class="wn-panels">
+                <?php foreach ($modules as $key => $mod): ?>
+                    <section class="wn-panel<?php echo $key === $active_module ? ' is-active' : ''; ?>" data-module="<?php echo esc_attr($key); ?>" aria-label="<?php echo esc_attr($mod['label']); ?>">
+                        <div class="wn-panel-head">
+                            <span class="wn-panel-title"><?php echo esc_html($mod['label']); ?></span>
+                            <button type="button" class="wn-panel-collapse" title="Recolher menu" aria-label="Recolher menu"><i data-lucide="panel-left"></i></button>
+                        </div>
+                        <div class="wn-panel-body">
+                            <?php foreach ($mod['groups'] as $group): ?>
+                                <div class="wn-sx-group">
+                                    <?php if ('' !== $group['label']): ?>
+                                        <div class="wn-sx-label">
+                                            <?php if (!empty($group['icon'])): ?><span class="wn-sx-label-icon"><?php echo $group['icon']; ?></span><?php endif; ?>
+                                            <span class="wn-sx-label-text"><?php echo esc_html($group['label']); ?></span>
+                                            <?php if (!empty($group['count'])): ?><span class="wn-sx-count"><?php echo (int) $group['count']; ?></span><?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                    <?php foreach ($group['links'] as $link):
+                                        $is_active = self::is_active($link['url'], $current_url); ?>
+                                        <a href="<?php echo esc_url($link['url']); ?>" class="wn-sx-item<?php echo $is_active ? ' is-active' : ''; ?>">
+                                            <?php if (!empty($link['icon'])): ?><span class="wn-sx-icon"><?php echo $link['icon']; ?></span><?php endif; ?>
+                                            <span class="wn-sx-text"><?php echo esc_html($link['label']); ?></span>
+                                            <?php if (!empty($link['count'])): ?><span class="wn-sx-badge"><?php echo (int) $link['count']; ?></span><?php endif; ?>
+                                        </a>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </section>
+                <?php endforeach; ?>
             </div>
 
-            <div class="wn-nav-scroll" id="wn-nav-primary">
-                <?php foreach (self::$primary as $group_name => $items):
-                    if (empty($items))
-                        continue; ?>
-                    <div class="wn-group-label"><?php echo esc_html($group_name); ?></div>
-                    <?php foreach ($items as $item) {
-                        self::render_item($item, $current_url);
-                    }
-                endforeach; ?>
-            </div>
-            
             <script>
                 if (window.lucide) {
                     window.lucide.createIcons();
@@ -259,6 +303,121 @@ class WP_Admin_UI_Sidebar
             </script>
         </div>
         <?php
+    }
+
+    // ─── Módulos (coluna de ícones) ─────────────────────────────────────────
+
+    /**
+     * Módulos na ordem da coluna de ícones.
+     */
+    private static function module_defs(): array
+    {
+        return [
+            'painel'     => ['label' => 'Painel', 'icon' => 'layout-dashboard'],
+            'conteudo'   => ['label' => 'Conteúdo', 'icon' => 'file-text'],
+            'loja'       => ['label' => 'Loja', 'icon' => 'shopping-bag'],
+            'marketing'  => ['label' => 'Marketing', 'icon' => 'sparkles'],
+            'aparencia'  => ['label' => 'Aparência', 'icon' => 'palette'],
+            'plugins'    => ['label' => 'Plugins', 'icon' => 'plug'],
+            'definicoes' => ['label' => 'Definições', 'icon' => 'settings'],
+        ];
+    }
+
+    /**
+     * Em que módulo entra um item de menu de nível superior. Plugins desconhecidos
+     * vão para "plugins"; o filtro soul_ui_menu_module permite reclassificar.
+     */
+    public static function module_for(string $slug, string $label = ''): string
+    {
+        $s = strtolower($slug);
+        $module = 'plugins';
+
+        $starts = static function (array $prefixes) use ($s): bool {
+            foreach ($prefixes as $p) {
+                if (0 === strpos($s, $p)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        if ('index.php' === $s) {
+            $module = 'painel';
+        } elseif ($starts(['woocommerce', 'wc-', 'edit.php?post_type=product', 'edit.php?post_type=shop_'])) {
+            $module = 'loja';
+        } elseif ($starts(['elementor', 'edit.php?post_type=elementor_library', 'themes.php', 'code-editor', 'customize.php', 'nav-menus.php', 'site-editor.php'])) {
+            $module = 'aparencia';
+        } elseif ($starts(['edit.php', 'upload.php', 'edit-comments.php', 'post-new.php', 'link-manager.php']) || false !== strpos($s, 'reviews')) {
+            $module = 'conteudo';
+        } elseif ($starts(['wp-analytics', 'simple-cookie-consent', 'wpseo', 'rank-math', 'seopress', 'aioseo', 'wpcf7', 'wpforms', 'fluent', 'gf_', 'mailchimp', 'mailpoet', 'newsletter', 'site-kit', 'googlesitekit', 'complianz', 'cookie'])) {
+            $module = 'marketing';
+        } elseif ($starts(['options-general.php', 'users.php', 'profile.php', 'tools.php', 'gerir-acessos', 'update-core.php'])) {
+            $module = 'definicoes';
+        }
+
+        $module = (string) apply_filters('soul_ui_menu_module', $module, $slug, $label);
+        return isset(self::module_defs()[$module]) ? $module : 'plugins';
+    }
+
+    /**
+     * Agrupa os itens coletados por módulo. Cada item com submenu vira um grupo
+     * (rótulo = item, links = submenu); itens sem submenu entram num grupo sem
+     * rótulo, no fim do painel.
+     */
+    private static function build_modules(): array
+    {
+        $modules = [];
+        foreach (self::module_defs() as $key => $def) {
+            $modules[$key] = $def + ['groups' => [], 'count' => 0, 'loose' => []];
+        }
+
+        foreach (self::$items as $item) {
+            $key = self::module_for((string) $item['slug'], (string) $item['label']);
+            $modules[$key]['count'] += (int) $item['count'];
+
+            if (empty($item['children'])) {
+                $modules[$key]['loose'][] = [
+                    'label' => $item['label'],
+                    'url'   => $item['url'],
+                    'count' => $item['count'],
+                    'icon'  => $item['icon'],
+                ];
+                continue;
+            }
+
+            $links = [];
+            foreach ($item['children'] as $child) {
+                $links[] = ['label' => $child['label'], 'url' => $child['url'], 'count' => $child['count'] ?? 0, 'icon' => ''];
+            }
+            $modules[$key]['groups'][] = ['label' => $item['label'], 'count' => $item['count'], 'icon' => $item['icon'], 'links' => $links];
+        }
+
+        foreach ($modules as $key => &$mod) {
+            if ($mod['loose']) {
+                $mod['groups'][] = ['label' => '', 'count' => 0, 'links' => $mod['loose']];
+            }
+            unset($mod['loose']);
+            if (empty($mod['groups'])) {
+                unset($modules[$key]);
+            }
+        }
+        unset($mod);
+
+        return $modules;
+    }
+
+    private static function active_module(array $modules, string $current_url): string
+    {
+        foreach ($modules as $key => $mod) {
+            foreach ($mod['groups'] as $group) {
+                foreach ($group['links'] as $link) {
+                    if (self::is_active($link['url'], $current_url)) {
+                        return $key;
+                    }
+                }
+            }
+        }
+        return isset($modules['painel']) ? 'painel' : (string) array_key_first($modules);
     }
 
     private static function render_item(array $item, string $current_url): void
@@ -375,7 +534,8 @@ class WP_Admin_UI_Sidebar
             return $classes;
         }
 
-        return $classes . ' wn-active';
+        $scheme = sanitize_html_class((string) get_user_option('admin_color')) ?: 'fresh';
+        return $classes . ' wn-active wn-scheme-' . $scheme;
     }
 
     public static function hide_native_sidebar(): void

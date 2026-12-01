@@ -25,6 +25,7 @@
         setupThemeSelector();
         setupSearch();
         setupFlyouts();
+        setupModuleRail();
         setupMobileLayout();
         setupThemeFilterDrawer();
         setupTablePaginationControls();
@@ -185,6 +186,64 @@
                 }
             });
         });
+    }
+
+    // ── Menu em duas colunas: coluna de módulos + painel ──────────────────────
+
+    function setCollapsed(collapsed) {
+        document.documentElement.classList.toggle('wn-collapsed', collapsed);
+        document.body.classList.toggle('wn-collapsed', collapsed);
+        syncWidth(collapsed);
+        try { localStorage.setItem('wn-collapsed', collapsed ? '1' : '0'); } catch (e) { /* sem storage */ }
+    }
+
+    function showModule(key) {
+        var sidebar = document.getElementById('wn-sidebar');
+        if (!sidebar || !key) return;
+        sidebar.querySelectorAll('.wn-panel').forEach(function (panel) {
+            panel.classList.toggle('is-active', panel.getAttribute('data-module') === key);
+        });
+        sidebar.querySelectorAll('.wn-rail-btn[data-module]').forEach(function (btn) {
+            btn.classList.toggle('is-active', btn.getAttribute('data-module') === key);
+        });
+    }
+
+    // Módulo da página atual: o painel que contém o item ativo
+    function syncPageModule() {
+        var sidebar = document.getElementById('wn-sidebar');
+        if (!sidebar) return;
+        var active = sidebar.querySelector('.wn-sx-item.is-active');
+        var panel = active ? active.closest('.wn-panel') : null;
+        var key = panel ? panel.getAttribute('data-module') : sidebar.getAttribute('data-active-module');
+        if (!key) return;
+        sidebar.setAttribute('data-active-module', key);
+        showModule(key);
+
+        var crumb = document.querySelector('#wn-adminbar .wn-bar-module');
+        var title = sidebar.querySelector('.wn-panel[data-module="' + key + '"] .wn-panel-title');
+        if (crumb) crumb.textContent = title ? title.textContent : '';
+    }
+
+    function setupModuleRail() {
+        var sidebar = document.getElementById('wn-sidebar');
+        if (!sidebar || !sidebar.querySelector('.wn-rail')) return;
+
+        sidebar.addEventListener('click', function (e) {
+            var btn = e.target.closest('.wn-rail-btn[data-module]');
+            if (btn) {
+                showModule(btn.getAttribute('data-module'));
+                if (window.innerWidth > 960 && document.documentElement.classList.contains('wn-collapsed')) {
+                    setCollapsed(false);
+                }
+                return;
+            }
+            if (e.target.closest('.wn-panel-collapse')) {
+                setCollapsed(true);
+            }
+        });
+
+        syncPageModule();
+        document.addEventListener('wp-pjax-loaded', syncPageModule);
     }
 
     // ── Width sync ────────────────────────────────────────────────────────────
