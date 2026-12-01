@@ -2202,3 +2202,58 @@ body.wn-active table.importers .importer-action { margin-top: 6px; font-size: 13
 body.wn-active table.importers .importer-action a { color: var(--sh-fg) !important; font-weight: 500; text-decoration: none; }
 body.wn-active table.importers .importer-action a:hover { text-decoration: underline; text-underline-offset: 2px; }
 body.wn-active .health-check-accordion-heading { margin: 0 !important; }
+
+/* ── Perfil: esquema de cores em cartões selecionáveis ────────────────── */
+body.wn-active #color-picker.scheme-list {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    max-width: 860px;
+}
+body.wn-active #color-picker .color-option {
+    float: none !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 12px !important;
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 10px !important;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs);
+    cursor: pointer;
+    transition: border-color .15s, box-shadow .15s;
+    box-sizing: border-box;
+}
+body.wn-active #color-picker .color-option:hover { border-color: var(--sh-ring) !important; }
+body.wn-active #color-picker .color-option.selected {
+    background: var(--sh-bg) !important;
+    border-color: var(--sh-fg) !important;
+    box-shadow: 0 0 0 1px var(--sh-fg) !important;
+}
+body.wn-active #color-picker .color-option label {
+    flex: 1;
+    font-size: 13px !important;
+    font-weight: 500;
+    color: var(--sh-fg);
+    cursor: pointer;
+}
+body.wn-active #color-picker .color-option input[type="radio"] { margin: 0 !important; }
+body.wn-active #color-picker .color-palette {
+    width: 100% !important;
+    height: 24px;
+    margin: 2px 0 0 !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    border-radius: 6px;
+    overflow: hidden;
+    table-layout: fixed;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / .06);
+}
+body.wn-active #color-picker .color-palette td {
+    height: 24px !important;
+    padding: 0 !important;
+    border: 0 !important;
+}
