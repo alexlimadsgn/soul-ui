@@ -559,3 +559,22 @@ body.wn-active .wn-cmdk .wn-cmdk-input input[type="text"]:focus,
         display: none;
     }
 }
+
+/* Sem anel de foco ao clicar nos menus (navegação por teclado ganha só um fundo suave) */
+#wn-sidebar a:focus,
+#wn-sidebar button:focus,
+#wn-sidebar a:focus-visible,
+#wn-sidebar button:focus-visible,
+#wn-adminbar a:focus,
+#wn-adminbar button:focus,
+#wn-adminbar a:focus-visible,
+#wn-adminbar button:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+}
+#wn-sidebar .wn-sx-item:focus-visible,
+#wn-sidebar .wn-rail-btn:focus-visible,
+#wn-adminbar a:focus-visible,
+#wn-adminbar button:focus-visible {
+    background-color: rgb(127 127 127 / .14) !important;
+}
