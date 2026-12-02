@@ -44,6 +44,36 @@
 
     // ── Eligibility Check ────────────────────────────────────────────────────
 
+    var excludedPaths = [
+        'wp-login.php',
+        'wp-signup.php',
+        'customize.php',
+        'export.php',
+        'import.php',
+        'async-upload.php',
+        'upload.php',
+        'themes.php',
+        'theme-install.php',
+        'plugin-install.php',
+        'plugin-upload.php',
+        'update.php',
+        'update-core.php',
+        'post-new.php',
+        'post.php',
+        'site-editor.php',
+        'widgets.php',
+        'nav-menus.php',
+        'options-permalink.php',
+        'privacy.php',
+        'erase-personal-data.php',
+        'site-health.php',
+        // Telas de usuário: user-profile.js (senha sugerida, força da senha)
+        // só inicializa num carregamento completo da página
+        'user-new.php',
+        'user-edit.php',
+        'profile.php'
+    ];
+
     function isEligibleLink(anchor, event) {
         if (!anchor || !anchor.href) return false;
         if (event.defaultPrevented) return false;
@@ -68,35 +98,7 @@
         // Exclude non-HTML & special WP pages
         var path = url.pathname.toLowerCase();
         var currentPath = window.location.pathname.toLowerCase();
-        var excludedPaths = [
-            'wp-login.php',
-            'wp-signup.php',
-            'customize.php',
-            'export.php',
-            'import.php',
-            'async-upload.php',
-            'upload.php',
-            'themes.php',
-            'theme-install.php',
-            'plugin-install.php',
-            'plugin-upload.php',
-            'update.php',
-            'update-core.php',
-            'post-new.php',
-            'post.php',
-            'site-editor.php',
-            'widgets.php',
-            'nav-menus.php',
-            'options-permalink.php',
-            'privacy.php',
-            'erase-personal-data.php',
-            'site-health.php',
-            // Telas de usuário: user-profile.js (senha sugerida, força da senha)
-            // só inicializa num carregamento completo da página
-            'user-new.php',
-            'user-edit.php',
-            'profile.php'
-        ];
+
 
         for (var i = 0; i < excludedPaths.length; i++) {
             if (path.indexOf(excludedPaths[i]) !== -1 || currentPath.indexOf(excludedPaths[i]) !== -1) return false;
@@ -351,6 +353,7 @@
                 // 4. Update History
                 if (pushState !== false) {
                     history.pushState({ pjax: true, url: finalUrl }, '', finalUrl);
+                    try { var fu = new URL(finalUrl, location.href); lastPageKey = fu.pathname + fu.search; } catch (err) {}
                 }
 
                 // 5. Scroll to top
@@ -403,9 +406,20 @@
     // Página de plugin aberta agora? (o PJAX nunca carrega uma, então só a carga inicial conta)
     var onPluginPage = new URLSearchParams(window.location.search).has('page');
 
+    // Última página carregada (sem o hash): mudanças só de #hash não são navegação.
+    var lastPageKey = location.pathname + location.search;
+
     window.addEventListener('popstate', function () {
-        // Voltar/avançar envolvendo uma página de plugin → carregamento completo
-        if (onPluginPage || new URLSearchParams(window.location.search).has('page')) {
+        var key = location.pathname + location.search;
+        // Só o hash mudou (ex.: acordeões da Saúde do site gravam o id no #) → nada a fazer.
+        if (key === lastPageKey) return;
+
+        // Voltar/avançar envolvendo uma página de plugin ou excluída → carregamento completo
+        var lower = key.toLowerCase();
+        var lastLower = lastPageKey.toLowerCase();
+        var excluded = excludedPaths.some(function (p) { return lower.indexOf(p) !== -1 || lastLower.indexOf(p) !== -1; });
+        lastPageKey = key;
+        if (excluded || onPluginPage || new URLSearchParams(window.location.search).has('page')) {
             window.location.reload();
             return;
         }
