@@ -16,6 +16,7 @@
     --sh-accent: #f4f4f5;
     --sh-destructive: #dc2626;
     --sh-radius: 8px;
+    --sh-page: #f0f0f1; /* fundo das páginas (cartões, listas e tabelas continuam brancos) */
     --sh-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.04);
 
     --wn-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -28,7 +29,7 @@ body.wn-active,
 body.wn-active #wpwrap,
 body.wn-active #wpcontent,
 body.wn-active #wpbody-content {
-    background: var(--sh-bg) !important;
+    background: var(--sh-page) !important;
     color: var(--sh-fg);
     font-family: var(--wn-font) !important;
     -webkit-font-smoothing: antialiased;
@@ -3052,3 +3053,10 @@ body.wn-active #edit-slug-buttons .cancel.button-link {
     line-height: 26px !important;
 }
 body.wn-active #edit-slug-box #new-post-slug { height: 28px !important; min-height: 28px !important; font-size: 13px !important; }
+
+/* Fundo cinza das páginas: abas e seletores que ficam direto no fundo ganham mais contraste */
+html.wp-toolbar { background: var(--sh-page) !important; }
+body.wn-active .wrap > .nav-tab-wrapper,
+body.wn-active .wrap > h2.nav-tab-wrapper,
+body.wn-active .wrap > nav.nav-tab-wrapper,
+body.wn-active .wp-editor-tabs { background: #e4e4e7 !important; }
