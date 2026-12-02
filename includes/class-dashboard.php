@@ -19,6 +19,7 @@ class WP_Admin_UI_Dashboard
         add_action('wp_dashboard_setup', [__CLASS__, 'remove_dashboard_widgets'], 999);
         add_action('welcome_panel', [__CLASS__, 'render_custom_dashboard']);
         add_action('admin_enqueue_scripts', [__CLASS__, 'enqueue_assets']);
+        add_action('admin_footer', [__CLASS__, 'analytics_page_chart']);
         add_filter('get_user_metadata', [__CLASS__, 'force_welcome_panel'], 10, 4);
         add_action('wp_ajax_wn_dashboard_prefs', [__CLASS__, 'ajax_save_prefs']);
     }
@@ -480,6 +481,76 @@ class WP_Admin_UI_Dashboard
             . '<path d="' . $line($views) . '" class="dx-line-views"/>'
             . '<path d="' . $line($visitors) . '" class="dx-line-visitors"/>'
             . '<g class="dx-axis">' . $labels . '</g></svg>';
+    }
+
+    /**
+     * Página do WP Analytics: troca o gráfico do plugin pelo mesmo gráfico do painel
+     * (SVG na cor primária do esquema). O canvas original só é ocultado, para o
+     * script do plugin continuar funcionando.
+     */
+    public static function analytics_page_chart(): void
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- só leitura
+        $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
+        if ('wp-analytics' !== $page || !self::analytics_available()) {
+            return;
+        }
+
+        // Período: segue o filtro do próprio plugin (nomes de parâmetro comuns).
+        $range = '7d';
+        foreach (['range', 'period', 'days', 'date_range', 'filter', 'wn_range'] as $key) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            if (!isset($_GET[$key])) {
+                continue;
+            }
+            $v = sanitize_key(wp_unslash($_GET[$key])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            if (isset(self::RANGES[$v])) {
+                $range = $v;
+            } elseif (preg_match('/(\d+)/', $v, $m)) {
+                $n = (int) $m[1];
+                $range = $n >= 365 ? 'year' : ($n >= 90 ? '90d' : ($n >= 30 ? '30d' : '7d'));
+            } elseif (false !== strpos($v, 'year') || false !== strpos($v, 'ano')) {
+                $range = 'year';
+            }
+            break;
+        }
+
+        $data = WP_Analytics_DB::get_analytics_data($range);
+        ?>
+        <template id="wn-an-chart">
+            <div class="wn-an-chart">
+                <div class="dx-legend">
+                    <span><i class="dx-legend-views"></i>Visualizações</span>
+                    <span><i class="dx-legend-visitors"></i>Visitantes únicos</span>
+                </div>
+                <?php echo self::chart_svg((array) ($data['chart_data'] ?? [])); // phpcs:ignore WordPress.Security.EscapeOutput -- SVG com valores numéricos e esc_html ?>
+            </div>
+        </template>
+        <script>
+        (function () {
+            var tpl = document.getElementById('wn-an-chart');
+            if (!tpl) return;
+            function swap() {
+                if (document.querySelector('.wn-an-chart')) return true;
+                // O gráfico de linha principal é o canvas mais largo visível na página.
+                var best = null, bw = 0;
+                document.querySelectorAll('.wrap canvas').forEach(function (c) {
+                    var w = c.getBoundingClientRect().width;
+                    if (w > bw) { bw = w; best = c; }
+                });
+                if (!best || bw < 300) return false;
+                var box = best.parentElement;
+                best.style.display = 'none';
+                box.classList.add('wn-an-host');
+                box.appendChild(tpl.content.cloneNode(true));
+                return true;
+            }
+            if (!swap()) {
+                var tries = 0, t = setInterval(function () { if (swap() || ++tries > 20) clearInterval(t); }, 250);
+            }
+        })();
+        </script>
+        <?php
     }
 
     private static function section_top(string $range): void

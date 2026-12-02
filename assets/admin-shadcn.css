@@ -2583,3 +2583,18 @@ body.wn-active .ui-datepicker .ui-datepicker-buttonpane button {
 }
 body.wn-active .ui-datepicker .ui-datepicker-buttonpane button:hover { background: var(--sh-muted) !important; }
 body.wn-active .health-check-body { padding-bottom: 48px !important; }
+
+/* ── Gráfico do painel na página do WP Analytics ──────────────────────── */
+.wn-an-host { height: auto !important; max-height: none !important; }
+.wn-an-chart { --dx-accent: var(--wn-accent, #3858e9); width: 100%; }
+.wn-an-chart .dx-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 8px; font-size: 12px; color: var(--sh-muted-fg, #71717a); }
+.wn-an-chart .dx-legend i { display: inline-block; width: 10px; height: 2px; margin-right: 6px; vertical-align: middle; }
+.wn-an-chart .dx-legend-views { background: var(--dx-accent); }
+.wn-an-chart .dx-legend-visitors { background: #a1a1aa; }
+.wn-an-chart .dx-svg { display: block; width: 100%; height: 240px; }
+.wn-an-chart .dx-grid-line { stroke: var(--sh-border, #e4e4e7); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.wn-an-chart .dx-area { fill: var(--dx-accent); fill-opacity: .08; }
+.wn-an-chart .dx-line-views { fill: none; stroke: var(--dx-accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.wn-an-chart .dx-line-visitors { fill: none; stroke: #a1a1aa; stroke-width: 1.6; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.wn-an-chart .dx-axis text { font-size: 11px; fill: var(--sh-muted-fg, #71717a); }
+.wn-an-chart .dx-empty { margin: 24px 0; text-align: center; color: var(--sh-muted-fg, #71717a); }
