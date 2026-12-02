@@ -180,6 +180,15 @@ class WP_Admin_UI_Assets {
             true
         );
 
+        // ── Calendário shadcn para input[type=date] ─────────────────────────
+        wp_enqueue_script(
+            'wn-datepicker',
+            WP_ADMIN_UI_URL . 'assets/admin-datepicker.js',
+            [],
+            WP_ADMIN_UI_VERSION,
+            true
+        );
+
         // ── Gerir Acessos (Suporte PJAX) ────────────────────────────────────
         wp_enqueue_style(
             'ga-admin-style',
