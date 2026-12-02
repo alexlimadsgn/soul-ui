@@ -189,6 +189,17 @@ class WP_Admin_UI_Assets {
             true
         );
 
+        // ── Endereço abaixo do título em posts novos ─────────────────────────
+        if ( $screen && 'post' === $screen->base ) {
+            wp_enqueue_script(
+                'wn-permalink',
+                WP_ADMIN_UI_URL . 'assets/admin-permalink.js',
+                [ 'jquery' ],
+                WP_ADMIN_UI_VERSION,
+                true
+            );
+        }
+
         // ── Calendário shadcn para input[type=date] ─────────────────────────
         wp_enqueue_script(
             'wn-datepicker',
