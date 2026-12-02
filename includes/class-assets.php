@@ -180,6 +180,15 @@ class WP_Admin_UI_Assets {
             true
         );
 
+        // ── Hover dos gráficos de visitas (painel e Analytics) ──────────────
+        wp_enqueue_script(
+            'wn-chart',
+            WP_ADMIN_UI_URL . 'assets/admin-chart.js',
+            [],
+            WP_ADMIN_UI_VERSION,
+            true
+        );
+
         // ── Calendário shadcn para input[type=date] ─────────────────────────
         wp_enqueue_script(
             'wn-datepicker',

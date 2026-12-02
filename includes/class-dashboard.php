@@ -463,24 +463,34 @@ class WP_Admin_UI_Dashboard
             $grid .= '<line x1="0" x2="' . $w . '" y1="' . $y . '" y2="' . $y . '" class="dx-grid-line"/>';
         }
 
+        // Rótulos e pontos em HTML (posição em %): o SVG estica na largura e distorceria texto/círculos.
         $labels = '';
-        $step = max(1, (int) ceil($count / 8));
+        $data   = [];
+        $step   = max(1, (int) ceil($count / 8));
         foreach (array_values($points) as $i => $p) {
-            if ($i % $step !== 0) {
+            $xp = round($views[$i][0] / $w * 100, 3);
+            $data[] = [
+                'x'  => $xp,
+                'yv' => round($views[$i][1] / $h * 100, 3),
+                'yu' => round($visitors[$i][1] / $h * 100, 3),
+                'l'  => (string) ($p['label'] ?? ''),
+                'v'  => (int) ($p['views'] ?? 0),
+                'u'  => (int) ($p['visitors'] ?? 0),
+            ];
+            if ($i % $step !== 0 && $i !== $count - 1) {
                 continue;
             }
-            $x = round($pad + $i * ($w - 2 * $pad) / ($count - 1), 1);
-            // Primeiro e último rótulos alinhados à borda para não serem cortados.
-            $anchor = 0 === $i ? 'start' : ($i === $count - 1 ? 'end' : 'middle');
-            $labels .= '<text x="' . $x . '" y="' . ($h + 16) . '" text-anchor="' . $anchor . '">' . esc_html((string) ($p['label'] ?? '')) . '</text>';
+            $cls = 0 === $i ? ' is-first' : ($i === $count - 1 ? ' is-last' : '');
+            $labels .= '<span class="dx-xl' . $cls . '" style="left:' . $xp . '%">' . esc_html((string) ($p['label'] ?? '')) . '</span>';
         }
 
-        return '<svg class="dx-svg" viewBox="0 0 ' . $w . ' ' . ($h + 22) . '" preserveAspectRatio="none" role="img" aria-label="Gráfico de visitas">'
+        return '<div class="dx-plot" data-points="' . esc_attr(wp_json_encode($data)) . '">'
+            . '<svg class="dx-svg" viewBox="0 0 ' . $w . ' ' . $h . '" preserveAspectRatio="none" role="img" aria-label="Gráfico de visitas">'
             . $grid
             . '<path d="' . $area . '" class="dx-area"/>'
             . '<path d="' . $line($views) . '" class="dx-line-views"/>'
             . '<path d="' . $line($visitors) . '" class="dx-line-visitors"/>'
-            . '<g class="dx-axis">' . $labels . '</g></svg>';
+            . '</svg><div class="dx-xlabels">' . $labels . '</div></div>';
     }
 
     /**
