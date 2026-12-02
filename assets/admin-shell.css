@@ -578,3 +578,27 @@ body.wn-active .wn-cmdk .wn-cmdk-input input[type="text"]:focus,
 #wn-adminbar button:focus-visible {
     background-color: rgb(127 127 127 / .14) !important;
 }
+
+/* Menus do topo (perfil e cores) ficam abertos com o cursor: ponte invisível
+   sobre o vão entre o botão e o menu + pequeno atraso ao fechar */
+.wn-bar-user-dropdown::before,
+.wn-bar-theme-dropdown::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -12px;
+    height: 12px;
+}
+.wn-bar-user-dropdown,
+.wn-bar-theme-dropdown {
+    transition: opacity 180ms ease, transform 180ms ease, visibility 0s linear 180ms !important;
+    transition-delay: 150ms !important;
+}
+.wn-bar-user-group:hover .wn-bar-user-dropdown,
+.wn-bar-user-group:focus-within .wn-bar-user-dropdown,
+.wn-bar-theme-group:hover .wn-bar-theme-dropdown,
+.wn-bar-theme-group:focus-within .wn-bar-theme-dropdown,
+.wn-bar-theme-dropdown.wn-theme-open {
+    transition-delay: 0s !important;
+}
