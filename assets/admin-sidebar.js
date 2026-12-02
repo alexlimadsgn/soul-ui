@@ -28,6 +28,8 @@
         setupModuleRail();
         tidyListTables();
         setupScreenOptions();
+        placeHeaderTabs();
+        document.addEventListener('wp-pjax-loaded', placeHeaderTabs);
         document.addEventListener('wp-pjax-loaded', tidyListTables);
         document.addEventListener('wp-pjax-loaded', setupScreenOptions);
         setupMobileLayout();
@@ -248,6 +250,47 @@
 
         syncPageModule();
         document.addEventListener('wp-pjax-loaded', syncPageModule);
+    }
+
+    // ── Abas logo abaixo do título (ex.: Menus) vão para o topo, ao lado do botão ──
+
+    function placeHeaderTabs() {
+        placeThemeSearch();
+        var wrap = document.querySelector('#wpbody-content > .wrap');
+        if (!wrap) return;
+        var action = wrap.querySelector(':scope > .page-title-action');
+        var end = wrap.querySelector(':scope > .wp-header-end');
+        if (!action || !end) return;
+        // Só abas que vêm logo depois do fim do cabeçalho (sem conteúdo entre eles).
+        var next = end.nextElementSibling;
+        while (next && (next.tagName === 'SCRIPT' || next.classList.contains('notice') || next.classList.contains('wn-toasted'))) next = next.nextElementSibling;
+        if (!next || !next.classList.contains('nav-tab-wrapper') || next.classList.contains('wn-head-tabs')) return;
+        next.classList.add('wn-head-tabs');
+        var actions = wrap.querySelectorAll(':scope > .page-title-action');
+        var last = actions[actions.length - 1];
+        last.parentNode.insertBefore(next, last.nextSibling);
+    }
+
+    // Temas: a busca (criada pelo theme.js) vai para o topo, ao lado de "Adicionar tema".
+    function placeThemeSearch(tries) {
+        var form = document.querySelector('.themes-php .wrap > .search-form.search-themes');
+        if (!form || form.classList.contains('wn-head-search')) return;
+        var input = form.querySelector('input');
+        if (!input) {
+            if ((tries || 0) < 20) setTimeout(function () { placeThemeSearch((tries || 0) + 1); }, 100);
+            return;
+        }
+        var label = form.querySelector('label');
+        if (label) {
+            if (!input.placeholder) input.placeholder = label.textContent.trim();
+            label.classList.add('screen-reader-text');
+        }
+        form.classList.add('wn-head-search');
+        var actions = form.parentNode.querySelectorAll(':scope > .page-title-action');
+        if (actions.length) {
+            var last = actions[actions.length - 1];
+            last.parentNode.insertBefore(form, last.nextSibling);
+        }
     }
 
     // ── Tabelas: contadores das abas de status sem parênteses ("(12)" → "12") ──
