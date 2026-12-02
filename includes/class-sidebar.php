@@ -455,12 +455,24 @@ class WP_Admin_UI_Sidebar
             $target = 'edit-comments.php';
         }
 
-        if ('' === $target) {
-            return $current_url;
+        if ('' !== $target) {
+            $mapped = admin_url($target);
+            if ($has_match($mapped)) {
+                return $mapped;
+            }
         }
-        $mapped = admin_url($target);
-        // Mesmo esquema/host da URL atual para a comparação de caminho funcionar.
-        return $has_match($mapped) ? $mapped : $current_url;
+
+        // Depois de salvar um formulário a tela pode abrir com outro endereço:
+        // usa a página de onde o usuário veio (a tela do formulário), se ela tiver item no menu.
+        $referer = isset($_SERVER['HTTP_REFERER']) ? esc_url_raw(wp_unslash($_SERVER['HTTP_REFERER'])) : '';
+        if ($referer && wp_parse_url($referer, PHP_URL_HOST) === wp_parse_url(admin_url(), PHP_URL_HOST)
+            && false !== strpos((string) wp_parse_url($referer, PHP_URL_PATH), '/wp-admin/')
+            && 'index.php' !== basename((string) wp_parse_url($referer, PHP_URL_PATH))
+            && $has_match($referer)) {
+            return $referer;
+        }
+
+        return $current_url;
     }
 
     private static function active_module(array $modules, string $current_url): string

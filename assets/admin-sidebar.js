@@ -221,6 +221,16 @@
         var active = sidebar.querySelector('.wn-sx-item.is-active');
         var panel = active ? active.closest('.wn-panel') : null;
         var key = panel ? panel.getAttribute('data-module') : sidebar.getAttribute('data-active-module');
+        var onDashboard = /\/wp-admin\/(index\.php)?$/.test(location.pathname);
+        try {
+            if (active && key) {
+                sessionStorage.setItem('wn-last-module', key);
+            } else if (!active && !onDashboard) {
+                // Nenhum item corresponde a esta tela: mantém o último módulo usado, em vez de cair no Painel.
+                var last = sessionStorage.getItem('wn-last-module');
+                if (last && sidebar.querySelector('.wn-panel[data-module="' + last + '"]')) key = last;
+            }
+        } catch (e) {}
         if (!key) return;
         sidebar.setAttribute('data-active-module', key);
         showModule(key);
