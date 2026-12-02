@@ -2582,3 +2582,4 @@ body.wn-active .ui-datepicker .ui-datepicker-buttonpane button {
     cursor: pointer;
 }
 body.wn-active .ui-datepicker .ui-datepicker-buttonpane button:hover { background: var(--sh-muted) !important; }
+body.wn-active .health-check-body { padding-bottom: 48px !important; }
