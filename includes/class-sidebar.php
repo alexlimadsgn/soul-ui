@@ -239,6 +239,7 @@ class WP_Admin_UI_Sidebar
         $current_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
         $site_name = get_bloginfo('name');
         $modules       = self::build_modules();
+        $current_url   = self::menu_url($modules, $current_url);
         $active_module = self::active_module($modules, $current_url);
         ?>
         <div id="wn-sidebar" role="navigation" aria-label="Navegação principal" data-active-module="<?php echo esc_attr($active_module); ?>">
@@ -404,6 +405,62 @@ class WP_Admin_UI_Sidebar
         unset($mod);
 
         return $modules;
+    }
+
+    /**
+     * Telas sem item próprio no menu (editar post, novo post sem "Adicionar novo",
+     * editar termo) passam a contar como a lista correspondente, para o módulo e
+     * o item ativos não caírem no Painel.
+     */
+    private static function menu_url(array $modules, string $current_url): string
+    {
+        $has_match = static function (string $url) use ($modules): bool {
+            foreach ($modules as $mod) {
+                foreach ($mod['groups'] as $group) {
+                    foreach ($group['links'] as $link) {
+                        if (self::is_active($link['url'], $url)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        };
+
+        if ($has_match($current_url)) {
+            return $current_url;
+        }
+
+        $path = (string) parse_url($current_url, PHP_URL_PATH);
+        parse_str((string) parse_url($current_url, PHP_URL_QUERY), $q);
+        $file = basename($path);
+        $target = '';
+
+        if ('post.php' === $file || 'post-new.php' === $file) {
+            $type = 'post';
+            if (!empty($q['post'])) {
+                $type = get_post_type((int) $q['post']) ?: 'post';
+            } elseif (!empty($q['post_type'])) {
+                $type = sanitize_key($q['post_type']);
+            }
+            $target = 'attachment' === $type ? 'upload.php' : ('post' === $type ? 'edit.php' : 'edit.php?post_type=' . $type);
+        } elseif ('term.php' === $file && !empty($q['taxonomy'])) {
+            $target = 'edit-tags.php?taxonomy=' . sanitize_key($q['taxonomy']);
+            if (!empty($q['post_type']) && 'post' !== $q['post_type']) {
+                $target .= '&post_type=' . sanitize_key($q['post_type']);
+            }
+        } elseif ('user-edit.php' === $file) {
+            $target = 'users.php';
+        } elseif ('comment.php' === $file) {
+            $target = 'edit-comments.php';
+        }
+
+        if ('' === $target) {
+            return $current_url;
+        }
+        $mapped = admin_url($target);
+        // Mesmo esquema/host da URL atual para a comparação de caminho funcionar.
+        return $has_match($mapped) ? $mapped : $current_url;
     }
 
     private static function active_module(array $modules, string $current_url): string
