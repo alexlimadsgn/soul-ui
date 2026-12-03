@@ -130,3 +130,151 @@
     window.addEventListener('scroll', function () { if (pop) position(); }, true);
     document.addEventListener('wp-pjax-loaded', close);
 })();
+
+/**
+ * Soul UI — Seletor de horas para input[type=time] (mesma ideia do calendário).
+ * Duas colunas (horas/minutos); o input nativo continua guardando o valor HH:MM,
+ * min/max/step e disparando input/change. data-native-picker mantém o nativo.
+ */
+(function () {
+    'use strict';
+
+    if (window.matchMedia && !window.matchMedia('(pointer: fine)').matches) return;
+
+    var pop = null, input = null;
+
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function parse(v) {
+        var m = /^(\d{2}):(\d{2})/.exec(v || '');
+        return m ? { h: +m[1], m: +m[2] } : null;
+    }
+    function eligible(el) {
+        return el && el.tagName === 'INPUT' && el.type === 'time' && !el.disabled && !el.readOnly && !el.hasAttribute('data-native-picker');
+    }
+    function stepMinutes(el) {
+        var s = parseInt(el.getAttribute('step'), 10);
+        if (!s || s < 60) return 5; // padrão: de 5 em 5 minutos
+        return Math.max(1, Math.round(s / 60));
+    }
+    function allowed(v) {
+        var min = input.min || '', max = input.max || '';
+        if (min && max && min > max) return v >= min || v <= max; // faixa que passa da meia-noite
+        return (!min || v >= min) && (!max || v <= max);
+    }
+
+    function render() {
+        var cur = parse(input.value);
+        var step = stepMinutes(input);
+        var mins = [];
+        for (var m = 0; m < 60; m += step) mins.push(m);
+        if (cur && mins.indexOf(cur.m) === -1) { mins.push(cur.m); mins.sort(function (a, b) { return a - b; }); }
+
+        var selH = cur ? cur.h : null;
+        var hHtml = '', mHtml = '';
+        for (var h = 0; h < 24; h++) {
+            var anyOk = mins.some(function (mm) { return allowed(pad(h) + ':' + pad(mm)); });
+            hHtml += '<button type="button" class="wn-tp-opt' + (h === selH ? ' is-selected' : '') + '" data-h="' + h + '"' + (anyOk ? '' : ' disabled') + '>' + pad(h) + '</button>';
+        }
+        mins.forEach(function (mm) {
+            var ok = selH === null || allowed(pad(selH) + ':' + pad(mm));
+            mHtml += '<button type="button" class="wn-tp-opt' + (cur && cur.m === mm ? ' is-selected' : '') + '" data-m="' + mm + '"' + (ok ? '' : ' disabled') + '>' + pad(mm) + '</button>';
+        });
+
+        pop.innerHTML =
+            '<div class="wn-tp-cols">' +
+                '<div class="wn-tp-col"><span class="wn-tp-label">Hora</span><div class="wn-tp-list" data-col="h">' + hHtml + '</div></div>' +
+                '<div class="wn-tp-col"><span class="wn-tp-label">Min</span><div class="wn-tp-list" data-col="m">' + mHtml + '</div></div>' +
+            '</div>' +
+            '<div class="wn-dp-foot"><button type="button" class="wn-dp-link" data-act="clear">Limpar</button>' +
+            '<button type="button" class="wn-dp-link" data-act="now">Agora</button></div>';
+
+        // Centraliza o valor selecionado em cada coluna
+        pop.querySelectorAll('.wn-tp-list').forEach(function (list) {
+            var sel = list.querySelector('.is-selected') || list.querySelector('[data-h="8"]');
+            if (sel) list.scrollTop = sel.offsetTop - list.clientHeight / 2 + sel.offsetHeight / 2;
+        });
+    }
+
+    function position() {
+        var r = input.getBoundingClientRect();
+        var ph = pop.offsetHeight, pw = pop.offsetWidth;
+        var top = r.bottom + 6;
+        if (top + ph > window.innerHeight - 8 && r.top - ph - 6 > 8) top = r.top - ph - 6;
+        pop.style.top = top + 'px';
+        pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pw - 8)) + 'px';
+    }
+
+    function open(el) {
+        if (input === el && pop) return;
+        close();
+        input = el;
+        pop = document.createElement('div');
+        pop.className = 'wn-dp wn-tp';
+        pop.setAttribute('role', 'dialog');
+        document.body.appendChild(pop);
+        render();
+        position();
+    }
+    function close() { if (pop) pop.remove(); pop = null; input = null; }
+
+    function set(v) {
+        input.value = v;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    document.addEventListener('click', function (e) {
+        var el = e.target;
+        if (eligible(el)) { e.preventDefault(); open(el); return; }
+        if (!pop || pop.contains(el)) return;
+        close();
+    }, true);
+
+    document.addEventListener('mousedown', function (e) {
+        if (!pop || !pop.contains(e.target)) return;
+        e.preventDefault(); // mantém o foco no campo
+        var cur = parse(input.value);
+        var hBtn = e.target.closest('[data-h]');
+        if (hBtn && !hBtn.disabled) {
+            var h = +hBtn.getAttribute('data-h');
+            var m = cur ? cur.m : 0;
+            if (!allowed(pad(h) + ':' + pad(m))) {
+                // primeiro minuto permitido nessa hora
+                var opt = Array.prototype.find.call(pop.querySelectorAll('[data-m]'), function (b) { return allowed(pad(h) + ':' + pad(+b.getAttribute('data-m'))); });
+                if (opt) m = +opt.getAttribute('data-m');
+            }
+            set(pad(h) + ':' + pad(m));
+            render();
+            return;
+        }
+        var mBtn = e.target.closest('[data-m]');
+        if (mBtn && !mBtn.disabled) {
+            set(pad(cur ? cur.h : 0) + ':' + pad(+mBtn.getAttribute('data-m')));
+            close();
+            return;
+        }
+        var act = e.target.closest('[data-act]');
+        if (act) {
+            if (act.getAttribute('data-act') === 'now') {
+                var d = new Date(), step = stepMinutes(input);
+                set(pad(d.getHours()) + ':' + pad(Math.floor(d.getMinutes() / step) * step));
+            } else {
+                set('');
+            }
+            close();
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (!pop) return;
+        if (e.key === 'Escape' || e.key === 'Tab') close();
+    });
+    document.addEventListener('input', function (e) {
+        if (pop && e.target === input && parse(input.value)) render();
+    });
+    window.addEventListener('resize', close);
+    window.addEventListener('scroll', function (e) {
+        if (pop && !pop.contains(e.target)) position();
+    }, true);
+    document.addEventListener('wp-pjax-loaded', close);
+})();
