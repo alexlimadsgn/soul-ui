@@ -3295,3 +3295,17 @@ body.wn-active .theme-browser .theme .update-message.notice .button-link {
     line-height: 1 !important;
     cursor: pointer;
 }
+
+/* Centro real da imagem (3:2): margin-top em % usa a largura do cartão */
+body.wn-active .theme-browser .theme .more-details {
+    top: 0 !important;
+    margin-top: calc(33.33% - 18px) !important;
+}
+/* Com atualização: os dois botões centralizados juntos (36 + 8 + 32 = 76px) */
+body.wn-active .theme-browser .theme:has(.update-message.notice-warning) .more-details {
+    margin-top: calc(33.33% - 38px) !important;
+}
+body.wn-active .theme-browser .theme .update-message.notice {
+    top: 0 !important;
+    margin-top: calc(33.33% + 6px) !important;
+}
