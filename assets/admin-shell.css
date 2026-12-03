@@ -628,3 +628,43 @@ html.wn-collapsed #wn-bar-toggle .wn-ico-open { display: block; }
     body.wn-mobile-open #wn-bar-toggle .wn-ico-close { display: block; }
     body.wn-mobile-open #wn-bar-toggle .wn-ico-open { display: none; }
 }
+
+/* ── Topbar responsiva ────────────────────────────────────────────────── */
+#wn-adminbar { min-width: 0; }
+#wn-adminbar .wn-bar-left { flex-shrink: 1; min-width: 0; }
+#wn-adminbar .wn-bar-view-site { min-width: 0; }
+#wn-adminbar .wn-bar-view-site span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+#wn-adminbar .wn-bar-title { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+#wn-adminbar .wn-bar-module { flex-shrink: 0; white-space: nowrap; }
+#wn-adminbar .wn-bar-badge-page {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#wn-adminbar .wn-bar-right { flex-shrink: 0; }
+
+/* O nome do site cede primeiro (fica só o ícone da casa) */
+@media (max-width: 1280px) {
+    #wn-adminbar .wn-bar-view-site span,
+    #wn-adminbar .wn-bar-view-site svg.wn-icon-external { display: none !important; }
+}
+/* Saudação some; fica o avatar */
+@media (max-width: 1100px) {
+    #wn-adminbar .wn-bar-user-greeting,
+    #wn-adminbar .wn-user-chevron { display: none !important; }
+}
+/* Busca vira só o ícone */
+@media (max-width: 960px) {
+    #wn-adminbar .wn-bar-search-kbd { display: none !important; }
+    #wn-adminbar .wn-bar-search { padding: 0 !important; width: 36px; height: 36px; justify-content: center; }
+    #wn-adminbar { gap: 8px; padding: 0 12px; }
+    #wn-adminbar .wn-bar-right { gap: 6px; }
+}
+/* Telas pequenas: só a página atual na trilha */
+@media (max-width: 600px) {
+    #wn-adminbar .wn-bar-module,
+    #wn-adminbar .wn-bar-module + *::before,
+    #wn-adminbar .wn-maintenance-badge span:not(.wn-maintenance-dot) { display: none !important; }
+}
