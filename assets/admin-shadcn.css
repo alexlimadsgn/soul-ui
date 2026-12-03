@@ -3113,3 +3113,39 @@ body.wn-active .wp-editor-tabs { background: #e4e4e7 !important; }
 .wn-tp-opt.is-selected,
 .wn-tp-opt.is-selected:hover { background: var(--wn-accent, var(--sh-primary, #18181b)); color: #fff; font-weight: 600; }
 .wn-tp-opt:disabled { opacity: .3; cursor: not-allowed; background: transparent; }
+
+/* ── Busca das tabelas e filtros: mesmo estilo dos demais campos ──────── */
+body.wn-active p.search-box input[type="search"],
+body.wn-active .search-box input[type="search"],
+body.wn-active p.search-box input[type="text"],
+body.wn-active .search-box input[type="text"],
+body.wn-active .tablenav input[type="search"],
+body.wn-active .tablenav input[type="text"],
+body.wn-active .wp-filter .search-form input[type="search"],
+body.wn-active .wp-filter .search-form .wp-filter-search,
+body.wn-active .wp-filter-search {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 10px !important;
+    border: 1px solid var(--sh-input) !important;
+    border-radius: var(--sh-radius) !important;
+    background-color: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    font-size: 14px !important;
+    line-height: 34px !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+    outline: none !important;
+}
+body.wn-active p.search-box input[type="search"]:focus,
+body.wn-active .search-box input[type="search"]:focus,
+body.wn-active p.search-box input[type="text"]:focus,
+body.wn-active .search-box input[type="text"]:focus,
+body.wn-active .tablenav input[type="search"]:focus,
+body.wn-active .tablenav input[type="text"]:focus,
+body.wn-active .wp-filter .search-form input[type="search"]:focus,
+body.wn-active .wp-filter .search-form .wp-filter-search:focus,
+body.wn-active .wp-filter-search:focus {
+    border-color: var(--sh-ring) !important;
+    box-shadow: 0 0 0 3px rgb(161 161 170 / 0.25) !important;
+    outline: none !important;
+}
