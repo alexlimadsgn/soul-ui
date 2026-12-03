@@ -615,3 +615,16 @@ body.wn-active .wn-cmdk .wn-cmdk-input input[type="text"]:focus,
     border-radius: inherit;
     display: block;
 }
+
+/* Botão recolher/expandir: ícone conforme o estado do menu */
+#wn-bar-toggle .wn-ico-open { display: none; }
+html.wn-collapsed #wn-bar-toggle .wn-ico-close { display: none; }
+html.wn-collapsed #wn-bar-toggle .wn-ico-open { display: block; }
+@media (max-width: 960px) {
+    #wn-bar-toggle .wn-ico-close,
+    html.wn-collapsed #wn-bar-toggle .wn-ico-close { display: none; }
+    #wn-bar-toggle .wn-ico-open,
+    html.wn-collapsed #wn-bar-toggle .wn-ico-open { display: block; }
+    body.wn-mobile-open #wn-bar-toggle .wn-ico-close { display: block; }
+    body.wn-mobile-open #wn-bar-toggle .wn-ico-open { display: none; }
+}
