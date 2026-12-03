@@ -3208,3 +3208,90 @@ body.wn-active.nav-menus-php #side-sortables ul.add-menu-item-tabs li.tabs {
 body.wn-active.nav-menus-php #side-sortables ul.add-menu-item-tabs li.tabs { box-shadow: inset 0 -2px 0 var(--sh-fg) !important; }
 body.wn-active.nav-menus-php #side-sortables ul.add-menu-item-tabs li .nav-tab-link { border-bottom: 0 !important; }
 body.wn-active.nav-menus-php #side-sortables .accordion-trigger .dashicons { line-height: 16px !important; margin: 0 !important; }
+
+/* ── Temas: "Detalhes do tema" em pílula e aviso de atualização como botão abaixo ─ */
+body.wn-active .theme-browser .theme .more-details {
+    top: calc(33% - 30px) !important;
+    left: 50% !important;
+    right: auto !important;
+    width: auto !important;
+    transform: translateX(-50%);
+    height: 36px;
+    padding: 0 16px !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: var(--sh-radius) !important;
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    text-shadow: none !important;
+    white-space: nowrap;
+    box-shadow: 0 6px 16px -4px rgb(0 0 0 / .18) !important;
+}
+body.wn-active .theme-browser .theme .more-details:hover { background: var(--sh-muted) !important; }
+body.wn-active .theme-browser .theme .more-details:focus { outline: none !important; box-shadow: 0 0 0 3px rgb(161 161 170 / .35) !important; }
+
+body.wn-active .theme-browser .theme .update-message.notice {
+    top: calc(33% + 14px) !important;
+    left: 50% !important;
+    right: auto !important;
+    width: auto !important;
+    transform: translateX(-50%);
+    z-index: 3;
+    display: inline-flex !important;
+    align-items: center;
+    height: 32px;
+    margin: 0 !important;
+    padding: 0 14px 0 10px !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: var(--wn-accent, var(--sh-primary)) !important;
+    color: var(--wn-text-act, #fff) !important;
+    box-shadow: 0 6px 16px -4px rgb(0 0 0 / .22) !important;
+    white-space: nowrap;
+}
+body.wn-active .theme-browser .theme .update-message.notice p {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 0 !important; /* esconde "Nova versão disponível."; o botão leva o texto */
+    color: inherit !important;
+    line-height: 1 !important;
+}
+body.wn-active .theme-browser .theme .update-message.notice p:before {
+    content: "\f463" !important;
+    font: normal 16px/1 dashicons !important;
+    color: inherit !important;
+    margin: 0 !important;
+}
+body.wn-active .theme-browser .theme .update-message.notice .button-link {
+    position: static;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: inherit !important;
+    text-decoration: none !important;
+    box-shadow: none !important;
+}
+/* Pílula inteira clicável */
+body.wn-active .theme-browser .theme .update-message.notice .button-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+body.wn-active .theme-browser .theme .update-message.notice:hover { filter: brightness(.94); }
+/* Aviso de erro/incompatível continua em texto (sem botão) */
+body.wn-active .theme-browser .theme .update-message.notice-error p { font-size: 12px !important; white-space: normal; }
+body.wn-active .theme-browser .theme .update-message.notice .button-link {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    min-height: 0 !important;
+    height: auto !important;
+    line-height: 1 !important;
+    cursor: pointer;
+}
