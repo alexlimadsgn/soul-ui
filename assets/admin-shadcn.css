@@ -3149,3 +3149,62 @@ body.wn-active .wp-filter-search:focus {
     box-shadow: 0 0 0 3px rgb(161 161 170 / 0.25) !important;
     outline: none !important;
 }
+
+/* Botão "Pesquisar": hover com texto legível (o legado trocava só o fundo) */
+body.wn-active p.search-box input[type="submit"]:hover,
+body.wn-active .search-box input[type="submit"]:hover,
+body.wn-active p.search-box .button:hover {
+    background: var(--sh-muted) !important;
+    border-color: var(--sh-border) !important;
+    color: var(--sh-fg) !important;
+    opacity: 1 !important;
+}
+
+/* ── Menus: títulos do acordeão (botão .accordion-trigger do WP) ──────── */
+body.wn-active.nav-menus-php #side-sortables .accordion-section-title { padding: 0 !important; background: var(--sh-bg) !important; }
+body.wn-active.nav-menus-php #side-sortables .accordion-section-title .accordion-trigger {
+    display: flex !important;
+    align-items: center;
+    width: 100%;
+    margin: 0 !important;
+    padding: 12px 16px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--sh-fg) !important;
+    font: 500 14px/20px var(--wn-font, inherit) !important;
+    text-align: left;
+    cursor: pointer;
+}
+body.wn-active.nav-menus-php #side-sortables .accordion-section-title .accordion-trigger:hover,
+body.wn-active.nav-menus-php #side-sortables .accordion-section-title .accordion-trigger:focus { background: var(--sh-muted) !important; outline: none !important; }
+body.wn-active.nav-menus-php #side-sortables .accordion-trigger .accordion-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0 !important;
+}
+body.wn-active.nav-menus-php #side-sortables .accordion-trigger .dashicons {
+    position: static !important;
+    width: 16px; height: 16px;
+    font-size: 16px !important;
+    color: var(--sh-muted-fg) !important;
+    transition: transform .15s ease;
+}
+body.wn-active.nav-menus-php #side-sortables .accordion-trigger[aria-expanded="true"] .dashicons { transform: rotate(180deg); }
+body.wn-active.nav-menus-php #side-sortables .accordion-section-title:after { display: none !important; }
+body.wn-active.nav-menus-php #side-sortables .accordion-section.open { background: var(--sh-bg) !important; }
+body.wn-active.nav-menus-php #side-sortables .accordion-section-content { background: var(--sh-bg) !important; }
+
+/* Abas internas: anula borda/fundo do li.tabs do WP */
+body.wn-active.nav-menus-php #side-sortables ul.add-menu-item-tabs li,
+body.wn-active.nav-menus-php #side-sortables ul.add-menu-item-tabs li.tabs {
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+}
+body.wn-active.nav-menus-php #side-sortables ul.add-menu-item-tabs li.tabs { box-shadow: inset 0 -2px 0 var(--sh-fg) !important; }
+body.wn-active.nav-menus-php #side-sortables ul.add-menu-item-tabs li .nav-tab-link { border-bottom: 0 !important; }
+body.wn-active.nav-menus-php #side-sortables .accordion-trigger .dashicons { line-height: 16px !important; margin: 0 !important; }
