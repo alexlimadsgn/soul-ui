@@ -602,3 +602,16 @@ body.wn-active .wn-cmdk .wn-cmdk-input input[type="text"]:focus,
 .wn-bar-theme-dropdown.wn-theme-open {
     transition-delay: 0s !important;
 }
+
+/* Logo do rail com o ícone do site (Definições → Geral → Ícone do site) */
+#wn-sidebar .wn-rail-logo.has-icon {
+    background: transparent;
+    overflow: hidden;
+}
+#wn-sidebar .wn-rail-logo.has-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    display: block;
+}

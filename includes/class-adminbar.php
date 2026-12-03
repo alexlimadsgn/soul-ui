@@ -203,7 +203,7 @@ class WP_Admin_UI_Adminbar {
         <div id="wn-adminbar" role="banner">
 
             <!-- Hamburger / collapse mirror -->
-            <button class="wn-bar-toggle" id="wn-bar-toggle" aria-label="Alternar barra lateral">
+            <button class="wn-bar-toggle" id="wn-bar-toggle" aria-label="Recolher ou expandir menu" title="Recolher ou expandir menu">
                 <?php echo self::icon_menu(); ?>
             </button>
 
@@ -418,7 +418,7 @@ class WP_Admin_UI_Adminbar {
     // ─── Icons ───────────────────────────────────────────────────────────────
 
     private static function icon_menu(): string {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>';
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>';
     }
     private static function icon_home(): string {
         return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';

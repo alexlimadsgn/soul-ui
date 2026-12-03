@@ -245,8 +245,13 @@ class WP_Admin_UI_Sidebar
         <div id="wn-sidebar" role="navigation" aria-label="Navegação principal" data-active-module="<?php echo esc_attr($active_module); ?>">
 
             <nav class="wn-rail" aria-label="Módulos">
-                <a class="wn-rail-logo" href="<?php echo esc_url(admin_url()); ?>" title="<?php echo esc_attr($site_name); ?>">
-                    <?php echo esc_html(mb_strtoupper(mb_substr($site_name ?: 'W', 0, 1))); ?>
+                <?php $site_icon = get_site_icon_url(64); ?>
+                <a class="wn-rail-logo<?php echo $site_icon ? ' has-icon' : ''; ?>" href="<?php echo esc_url(admin_url()); ?>" title="<?php echo esc_attr($site_name); ?>">
+                    <?php if ($site_icon) : ?>
+                        <img src="<?php echo esc_url($site_icon); ?>" alt="<?php echo esc_attr($site_name); ?>" width="34" height="34">
+                    <?php else : ?>
+                        <?php echo esc_html(mb_strtoupper(mb_substr($site_name ?: 'W', 0, 1))); ?>
+                    <?php endif; ?>
                 </a>
                 <?php foreach ($modules as $key => $mod):
                     if ('definicoes' === $key): ?>
@@ -270,7 +275,6 @@ class WP_Admin_UI_Sidebar
                     <section class="wn-panel<?php echo $key === $active_module ? ' is-active' : ''; ?>" data-module="<?php echo esc_attr($key); ?>" aria-label="<?php echo esc_attr($mod['label']); ?>">
                         <div class="wn-panel-head">
                             <span class="wn-panel-title"><?php echo esc_html($mod['label']); ?></span>
-                            <button type="button" class="wn-panel-collapse" title="Recolher menu" aria-label="Recolher menu"><i data-lucide="panel-left"></i></button>
                         </div>
                         <div class="wn-panel-body">
                             <?php foreach ($mod['groups'] as $group): ?>
