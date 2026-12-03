@@ -38,15 +38,16 @@ class WP_Admin_UI_Dashboard
         $wp_meta_boxes['dashboard'] = [];
     }
 
-    public static function enqueue_assets(): void
+    public static function enqueue_assets($hook = ''): void
     {
         $screen = get_current_screen();
-        if (!$screen || $screen->id !== 'dashboard') {
+        if ('index.php' !== $hook && (!$screen || $screen->id !== 'dashboard')) {
             return;
         }
 
+        // Nome exclusivo: "wp-admin-dashboard" pode colidir com um estilo do próprio WordPress.
         wp_enqueue_style(
-            'wp-admin-dashboard',
+            'wn-dashboard-style',
             WP_ADMIN_UI_URL . 'assets/admin-dashboard.css',
             [],
             WP_ADMIN_UI_VERSION
