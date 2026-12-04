@@ -36,6 +36,42 @@ class WP_Admin_UI_Security {
         // Sanitiza o retorno do Personalizador para evitar redirecionamentos a update.php
         add_filter('wp_redirect', [__CLASS__, 'sanitize_customizer_return_redirect'], 10, 2);
         add_action('admin_init', [__CLASS__, 'intercept_invalid_theme_update_request']);
+
+        // Botão fechar (X) do Personalizar: sem acesso a Temas, volta ao Painel
+        add_action('customize_controls_init', [__CLASS__, 'customizer_return_fallback']);
+    }
+
+    /**
+     * O X do Personalizar volta para Aparência → Temas. Se o usuário não pode abrir
+     * essa tela (sem permissão do WordPress ou restrito no Gerir Acessos), volta ao Painel.
+     */
+    public static function customizer_return_fallback(): void {
+        global $wp_customize;
+        if (!$wp_customize instanceof WP_Customize_Manager) {
+            return;
+        }
+
+        $return = $wp_customize->get_return_url();
+        $path   = (string) wp_parse_url($return, PHP_URL_PATH);
+        if ('themes.php' !== wp_basename($path)) {
+            return;
+        }
+
+        // Páginas de tema em Aparência (themes.php?page=...) seguem as regras do próprio menu
+        parse_str((string) wp_parse_url($return, PHP_URL_QUERY), $query);
+        $key = isset($query['page']) ? sanitize_key($query['page']) : 'themes.php';
+
+        $can = isset($query['page']) ? true : current_user_can('switch_themes');
+        if ($can && class_exists('WP_Admin_UI_Access')) {
+            $user_id = get_current_user_id();
+            if (WP_Admin_UI_Access::is_restricted($user_id) && !WP_Admin_UI_Access::is_menu_allowed($key, $user_id)) {
+                $can = false;
+            }
+        }
+
+        if (!$can) {
+            $wp_customize->set_return_url(admin_url('index.php'));
+        }
     }
 
     /**
