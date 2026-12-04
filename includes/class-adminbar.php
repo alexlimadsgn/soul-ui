@@ -197,7 +197,7 @@ class WP_Admin_UI_Adminbar {
             'midnight'  => [ 'name' => 'Meia-noite',         'color' => '#E14D43' ],
             'ocean'     => [ 'name' => 'Oceano',             'color' => '#9EBAA0' ],
             'sunrise'   => [ 'name' => 'Nascer do Sol',      'color' => '#DD582E' ],
-            'light'     => [ 'name' => 'Verde / Fresh',      'color' => '#00A32A' ],
+            'light'     => [ 'name' => 'Light',              'color' => '#04A4CC' ],
         ];
 
         // Cores reais de cada esquema (as mesmas aplicadas no painel)
