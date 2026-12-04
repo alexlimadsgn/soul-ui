@@ -19,12 +19,17 @@ if (!defined('WP_ADMIN_UI_DIR')) {
     define('WP_ADMIN_UI_DIR', plugin_dir_path(__FILE__));
     define('WP_ADMIN_UI_URL', plugin_dir_url(__FILE__));
     define('WP_ADMIN_UI_VERSION', '2.2.0');
+    define('WP_ADMIN_UI_BASENAME', plugin_basename(__FILE__));
 
     // Funções compartilhadas (IP do visitante, cores)
     require_once WP_ADMIN_UI_DIR . 'includes/helpers.php';
 
     // Lógica de gerenciamento de acessos (herdado do wp-acessos)
     require_once WP_ADMIN_UI_DIR . 'includes/class-access.php';
+
+    // Proteção da conta do dono (ID 1): oculta e bloqueia ações de outros administradores
+    require_once WP_ADMIN_UI_DIR . 'includes/class-owner-guard.php';
+    WP_Admin_UI_Owner_Guard::init();
 
     // Componentes da interface moderna
     require_once WP_ADMIN_UI_DIR . 'includes/class-assets.php';

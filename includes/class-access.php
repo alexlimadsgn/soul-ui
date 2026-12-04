@@ -587,6 +587,10 @@ class WP_Admin_UI_Access
             wp_send_json_error(array('message' => __('Usuário inválido.', 'admin-ui')), 400);
         }
 
+        if (self::is_owner($user_id) && !self::is_owner($current_id)) {
+            wp_send_json_error(array('message' => __('Usuário inválido.', 'admin-ui')), 400);
+        }
+
         if ($user_id === $current_id) {
             wp_send_json_error(array('message' => __('Você não pode alterar o seu próprio acesso.', 'admin-ui')), 403);
         }
