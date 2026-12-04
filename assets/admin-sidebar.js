@@ -477,6 +477,14 @@
                 buttons.forEach(function (b) { b.classList.remove('is-active'); });
                 btn.classList.add('is-active');
 
+                // Os campos de "Personalizado" passam a mostrar as 2 cores do esquema escolhido
+                var bgInput = themeGroup.querySelector('[name="wn_custom_bg"]');
+                var accInput = themeGroup.querySelector('[name="wn_custom_accent"]');
+                if (bgInput && btn.getAttribute('data-bg')) bgInput.value = btn.getAttribute('data-bg');
+                if (accInput && btn.getAttribute('data-accent')) accInput.value = btn.getAttribute('data-accent');
+                var customBox = themeGroup.querySelector('.wn-theme-custom');
+                if (customBox) customBox.classList.remove('is-active');
+
                 // Exibe o loader progressivo no topo da tela
                 var loader = document.getElementById('wn-pjax-loader');
                 if (loader) {

@@ -265,15 +265,12 @@ class WP_Admin_UI_Assets {
      *   --wn-border é derivado do bg por contraste
      *   --wn-text / --wn-text-hi por contraste com o bg
      */
-    private static function inject_user_colors(): void {
-        global $_wp_admin_css_colors;
-
-        $user_scheme = get_user_option( 'admin_color' );
-        if ( empty( $user_scheme ) ) {
-            $user_scheme = 'fresh';
-        }
-
-        $preset_schemes = [
+    /**
+     * Cores de cada esquema predefinido: fonte única para o que é aplicado e para
+     * o que o seletor de cores mostra (bolinhas e campos de "Personalizado").
+     */
+    public static function preset_schemes(): array {
+        return [
             'fresh' => [
                 'bg'      => '#1d2327',
                 'hover'   => '#2c3338',
@@ -345,6 +342,17 @@ class WP_Admin_UI_Assets {
                 'text_hi' => '#f0f0f1',
             ],
         ];
+    }
+
+    private static function inject_user_colors(): void {
+        global $_wp_admin_css_colors;
+
+        $user_scheme = get_user_option( 'admin_color' );
+        if ( empty( $user_scheme ) ) {
+            $user_scheme = 'fresh';
+        }
+
+        $preset_schemes = self::preset_schemes();
 
         if ( 'wn-custom' === $user_scheme && class_exists( 'WP_Admin_UI_Adminbar' ) ) {
             // Esquema personalizado: hover e textos derivados das duas cores escolhidas.

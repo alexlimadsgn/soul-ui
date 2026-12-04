@@ -668,3 +668,7 @@ html.wn-collapsed #wn-bar-toggle .wn-ico-open { display: block; }
     #wn-adminbar .wn-bar-module + *::before,
     #wn-adminbar .wn-maintenance-badge span:not(.wn-maintenance-dot) { display: none !important; }
 }
+
+/* Bolinhas do seletor: barra lateral + cor primária; visto legível sobre cores claras */
+.wn-palette-color-dot { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12), 0 1px 2px rgb(0 0 0 / .15) !important; }
+.wn-palette-color-dot svg { filter: drop-shadow(0 0 1.5px rgb(0 0 0 / .7)); }

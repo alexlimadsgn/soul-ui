@@ -199,6 +199,13 @@ class WP_Admin_UI_Adminbar {
             'sunrise'   => [ 'name' => 'Nascer do Sol',      'color' => '#DD582E' ],
             'light'     => [ 'name' => 'Verde / Fresh',      'color' => '#00A32A' ],
         ];
+
+        // Cores reais de cada esquema (as mesmas aplicadas no painel)
+        $presets = class_exists( 'WP_Admin_UI_Assets' ) ? WP_Admin_UI_Assets::preset_schemes() : [];
+        foreach ( $theme_schemes as $key => $info ) {
+            $theme_schemes[ $key ]['bg']     = $presets[ $key ]['bg'] ?? $info['color'];
+            $theme_schemes[ $key ]['accent'] = $presets[ $key ]['accent'] ?? $info['color'];
+        }
         ?>
         <div id="wn-adminbar" role="banner">
 
@@ -247,7 +254,13 @@ class WP_Admin_UI_Adminbar {
                             <?php echo self::icon_palette(); ?>
                             <span class="wn-dropdown-theme-title">Cor do Tema</span>
                         </div>
-                        <?php $custom = self::get_custom_colors(); ?>
+                        <?php
+                        $custom = self::get_custom_colors();
+                        // Fora do esquema personalizado, os campos mostram as cores do esquema ativo.
+                        if ( 'wn-custom' !== $user_scheme && isset( $theme_schemes[ $user_scheme ] ) ) {
+                            $custom = [ 'bg' => $theme_schemes[ $user_scheme ]['bg'], 'accent' => $theme_schemes[ $user_scheme ]['accent'] ];
+                        }
+                        ?>
                         <div class="wn-theme-custom <?php echo 'wn-custom' === $user_scheme ? 'is-active' : ''; ?>">
                             <span class="wn-theme-custom-title">Personalizado</span>
                             <label class="wn-theme-custom-field">
@@ -265,8 +278,8 @@ class WP_Admin_UI_Adminbar {
                             <?php foreach ( $theme_schemes as $scheme_key => $scheme_info ) : 
                                 $is_active = ( $user_scheme === $scheme_key );
                             ?>
-                                <button type="button" class="wn-theme-palette-btn <?php echo $is_active ? 'is-active' : ''; ?>" data-scheme="<?php echo esc_attr( $scheme_key ); ?>">
-                                    <span class="wn-palette-color-dot" style="background-color: <?php echo esc_attr( $scheme_info['color'] ); ?>;">
+                                <button type="button" class="wn-theme-palette-btn <?php echo $is_active ? 'is-active' : ''; ?>" data-scheme="<?php echo esc_attr( $scheme_key ); ?>" data-bg="<?php echo esc_attr( $scheme_info['bg'] ); ?>" data-accent="<?php echo esc_attr( $scheme_info['accent'] ); ?>">
+                                    <span class="wn-palette-color-dot" style="background: linear-gradient(135deg, <?php echo esc_attr( $scheme_info['bg'] ); ?> 50%, <?php echo esc_attr( $scheme_info['accent'] ); ?> 50%);">
                                         <?php if ( $is_active ) : ?>
                                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                         <?php endif; ?>
