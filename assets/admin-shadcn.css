@@ -3329,3 +3329,19 @@ body.wn-active input:not([type]):focus {
 }
 body.wn-active input:not([type]):disabled { opacity: .5 !important; cursor: not-allowed !important; background-color: var(--sh-muted) !important; }
 body.wn-active input:not([type])[readonly] { background-color: var(--sh-muted) !important; }
+
+/* Centro da imagem do card também na proporção 4:3 (WordPress usa 4:3 a partir de 1640px) */
+@media only screen and (min-width: 1640px) {
+    body.wn-active .theme-browser .theme .more-details { margin-top: calc(37.5% - 18px) !important; }
+    body.wn-active .theme-browser .theme:has(.update-message.notice-warning:not(.hidden):not([hidden]):not([style*="none"])) .more-details { margin-top: calc(37.5% - 38px) !important; }
+    body.wn-active .theme-browser .theme .update-message.notice { margin-top: calc(37.5% + 6px) !important; }
+}
+/* Só desloca para cima quando o aviso de atualização está visível de fato */
+body.wn-active .theme-browser .theme:has(.update-message.notice-warning) .more-details { margin-top: calc(33.33% - 18px) !important; }
+body.wn-active .theme-browser .theme:has(.update-message.notice-warning:not(.hidden):not([hidden]):not([style*="none"])) .more-details { margin-top: calc(33.33% - 38px) !important; }
+@media only screen and (min-width: 1640px) {
+    body.wn-active .theme-browser .theme:has(.update-message.notice-warning) .more-details { margin-top: calc(37.5% - 18px) !important; }
+    body.wn-active .theme-browser .theme:has(.update-message.notice-warning:not(.hidden):not([hidden]):not([style*="none"])) .more-details { margin-top: calc(37.5% - 38px) !important; }
+}
+/* Card de Adicionar temas: o texto "Detalhes e pré-visualização" é maior, mantém numa linha */
+body.wn-active .theme-browser .theme span.more-details { display: inline-flex; align-items: center; }
