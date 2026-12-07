@@ -51,6 +51,8 @@
 
     // Garante que os ícones sejam renderizados se a página for restaurada do cache (bfcache)
     window.addEventListener('pageshow', function (e) {
+        // Tela restaurada da memória do navegador (botão voltar): recarrega para não mostrar conteúdo antigo
+        if (e.persisted) { window.location.reload(); return; }
         initIcons();
         document.documentElement.classList.remove('wn-render');
         document.documentElement.classList.add('wn-ready');

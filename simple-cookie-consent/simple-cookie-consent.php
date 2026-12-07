@@ -339,7 +339,7 @@ class SimpleCookieConsent
             '3.0.0'
         );
 
-        $asset_version = defined('WP_ADMIN_UI_VERSION') ? WP_ADMIN_UI_VERSION : '2.2.0';
+        $asset_version = defined('WP_ADMIN_UI_ASSET_VER') ? WP_ADMIN_UI_ASSET_VER : '2.2.0';
 
         wp_enqueue_style(
             'scc-admin-style',

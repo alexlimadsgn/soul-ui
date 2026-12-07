@@ -21,6 +21,19 @@ if (!defined('WP_ADMIN_UI_DIR')) {
     define('WP_ADMIN_UI_VERSION', '2.2.0');
     define('WP_ADMIN_UI_BASENAME', plugin_basename(__FILE__));
 
+    // Versão dos CSS/JS nas URLs (?ver=): muda sempre que um arquivo do plugin muda,
+    // para navegador, CDN e cache da hospedagem nunca servirem arquivos antigos.
+    define('WP_ADMIN_UI_ASSET_VER', (static function () {
+        $dir    = plugin_dir_path(__FILE__);
+        $latest = 0;
+        foreach (['assets/*.css', 'assets/*.js', '*/assets/*.css', '*/assets/*.js', '*/assets/*/*.css', '*/assets/*/*.js'] as $pattern) {
+            foreach ((array) glob($dir . $pattern) as $file) {
+                $latest = max($latest, (int) @filemtime($file));
+            }
+        }
+        return WP_ADMIN_UI_VERSION . '.' . $latest;
+    })());
+
     // Funções compartilhadas (IP do visitante, cores)
     require_once WP_ADMIN_UI_DIR . 'includes/helpers.php';
 

@@ -50,7 +50,7 @@ class WP_Admin_UI_Dashboard
             'wn-dashboard-style',
             WP_ADMIN_UI_URL . 'assets/admin-dashboard.css',
             [],
-            WP_ADMIN_UI_VERSION
+            WP_ADMIN_UI_ASSET_VER
         );
 
         // No <head>, para o PJAX do Soul UI carregá-lo também ao chegar pelo menu.
@@ -59,7 +59,7 @@ class WP_Admin_UI_Dashboard
             'wn-admin-dashboard',
             WP_ADMIN_UI_URL . 'assets/admin-dashboard.js',
             [],
-            WP_ADMIN_UI_VERSION,
+            WP_ADMIN_UI_ASSET_VER,
             false
         );
     }

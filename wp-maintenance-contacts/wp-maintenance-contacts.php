@@ -56,8 +56,8 @@ function wpmc_admin_enqueue_scripts($hook) {
     if ($hook !== 'settings_page_wp-maintenance-contacts') {
         return;
     }
-    wp_enqueue_style('wpmc-admin-css', WP_ADMIN_UI_URL . 'wp-maintenance-contacts/assets/css/admin.css', array(), WP_ADMIN_UI_VERSION);
-    wp_enqueue_script('wpmc-admin-js', WP_ADMIN_UI_URL . 'wp-maintenance-contacts/assets/js/admin.js', array('jquery'), WP_ADMIN_UI_VERSION, true);
+    wp_enqueue_style('wpmc-admin-css', WP_ADMIN_UI_URL . 'wp-maintenance-contacts/assets/css/admin.css', array(), WP_ADMIN_UI_ASSET_VER);
+    wp_enqueue_script('wpmc-admin-js', WP_ADMIN_UI_URL . 'wp-maintenance-contacts/assets/js/admin.js', array('jquery'), WP_ADMIN_UI_ASSET_VER, true);
 
     wp_localize_script('wpmc-admin-js', 'wpmcData', array(
         'ajaxUrl'  => admin_url('admin-ajax.php'),

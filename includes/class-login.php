@@ -33,7 +33,7 @@ class WP_Admin_UI_Login {
             'wp-admin-login',
             WP_ADMIN_UI_URL . 'assets/admin-login.css',
             [],
-            WP_ADMIN_UI_VERSION
+            WP_ADMIN_UI_ASSET_VER
         );
 
         $logo_id  = get_theme_mod( 'custom_logo' );

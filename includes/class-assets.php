@@ -87,7 +87,7 @@ class WP_Admin_UI_Assets {
             'wn-admin-shadcn',
             WP_ADMIN_UI_URL . 'assets/admin-shadcn.css',
             [ 'wp-admin-core', 'wn-font-inter' ],
-            WP_ADMIN_UI_VERSION
+            WP_ADMIN_UI_ASSET_VER
         );
     }
 
@@ -115,7 +115,7 @@ class WP_Admin_UI_Assets {
             'wp-admin-core',
             WP_ADMIN_UI_URL . 'assets/admin-core.css',
             [ 'material-symbols-rounded' ],
-            WP_ADMIN_UI_VERSION
+            WP_ADMIN_UI_ASSET_VER
         );
 
 
@@ -124,7 +124,7 @@ class WP_Admin_UI_Assets {
             'wn-admin-shell',
             WP_ADMIN_UI_URL . 'assets/admin-shell.css',
             [ 'wp-admin-core' ],
-            WP_ADMIN_UI_VERSION
+            WP_ADMIN_UI_ASSET_VER
         );
 
         // ── List Tables & Content Components ─────────────────────────────────
@@ -132,7 +132,7 @@ class WP_Admin_UI_Assets {
             'wp-admin-listtables',
             WP_ADMIN_UI_URL . 'assets/admin-listtables.css',
             [ 'wp-admin-core' ],
-            WP_ADMIN_UI_VERSION
+            WP_ADMIN_UI_ASSET_VER
         );
 
 
@@ -142,7 +142,7 @@ class WP_Admin_UI_Assets {
                 'wp-admin-editor',
                 WP_ADMIN_UI_URL . 'assets/admin-editor.css',
                 [ 'wp-admin-sidebar' ],
-                WP_ADMIN_UI_VERSION
+                WP_ADMIN_UI_ASSET_VER
             );
         }
 
@@ -151,7 +151,7 @@ class WP_Admin_UI_Assets {
             'lucide-icons',
             WP_ADMIN_UI_URL . 'assets/lucide.min.js',
             [],
-            WP_ADMIN_UI_VERSION,
+            WP_ADMIN_UI_ASSET_VER,
             false
         );
 
@@ -159,7 +159,7 @@ class WP_Admin_UI_Assets {
             'wp-admin-sidebar',
             WP_ADMIN_UI_URL . 'assets/admin-sidebar.js',
             [ 'jquery', 'lucide-icons' ],
-            WP_ADMIN_UI_VERSION,
+            WP_ADMIN_UI_ASSET_VER,
             true
         );
 
@@ -167,7 +167,7 @@ class WP_Admin_UI_Assets {
             'wp-admin-pjax',
             WP_ADMIN_UI_URL . 'assets/admin-pjax.js',
             [ 'wp-admin-sidebar', 'lucide-icons' ],
-            WP_ADMIN_UI_VERSION,
+            WP_ADMIN_UI_ASSET_VER,
             true
         );
 
@@ -176,7 +176,7 @@ class WP_Admin_UI_Assets {
             'wn-toast',
             WP_ADMIN_UI_URL . 'assets/admin-toast.js',
             [],
-            WP_ADMIN_UI_VERSION,
+            WP_ADMIN_UI_ASSET_VER,
             true
         );
 
@@ -185,7 +185,7 @@ class WP_Admin_UI_Assets {
             'wn-chart',
             WP_ADMIN_UI_URL . 'assets/admin-chart.js',
             [],
-            WP_ADMIN_UI_VERSION,
+            WP_ADMIN_UI_ASSET_VER,
             true
         );
 
@@ -195,7 +195,7 @@ class WP_Admin_UI_Assets {
                 'wn-permalink',
                 WP_ADMIN_UI_URL . 'assets/admin-permalink.js',
                 [ 'jquery' ],
-                WP_ADMIN_UI_VERSION,
+                WP_ADMIN_UI_ASSET_VER,
                 true
             );
         }
@@ -205,7 +205,7 @@ class WP_Admin_UI_Assets {
             'wn-datepicker',
             WP_ADMIN_UI_URL . 'assets/admin-datepicker.js',
             [],
-            WP_ADMIN_UI_VERSION,
+            WP_ADMIN_UI_ASSET_VER,
             true
         );
 
@@ -214,14 +214,14 @@ class WP_Admin_UI_Assets {
             'ga-admin-style',
             WP_ADMIN_UI_URL . 'assets/admin-style.css',
             [ 'wp-admin-core' ],
-            WP_ADMIN_UI_VERSION
+            WP_ADMIN_UI_ASSET_VER
         );
 
         wp_enqueue_script(
             'ga-admin-script',
             WP_ADMIN_UI_URL . 'assets/admin-script.js',
             [ 'jquery', 'wp-admin-pjax', 'wn-toast' ],
-            WP_ADMIN_UI_VERSION,
+            WP_ADMIN_UI_ASSET_VER,
             true
         );
 

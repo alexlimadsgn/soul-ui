@@ -301,8 +301,8 @@ class WP_Admin_UI_Access
             return;
         }
 
-        wp_enqueue_style('ga-admin-style', WP_ADMIN_UI_URL . 'assets/admin-style.css', array(), WP_ADMIN_UI_VERSION);
-        wp_enqueue_script('ga-admin-script', WP_ADMIN_UI_URL . 'assets/admin-script.js', array('jquery'), WP_ADMIN_UI_VERSION, true);
+        wp_enqueue_style('ga-admin-style', WP_ADMIN_UI_URL . 'assets/admin-style.css', array(), WP_ADMIN_UI_ASSET_VER);
+        wp_enqueue_script('ga-admin-script', WP_ADMIN_UI_URL . 'assets/admin-script.js', array('jquery'), WP_ADMIN_UI_ASSET_VER, true);
 
         wp_localize_script('ga-admin-script', 'ga_ajax', array(
             'ajax_url' => admin_url('admin-ajax.php'),

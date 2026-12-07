@@ -113,14 +113,14 @@ class WP_Admin_UI_Media_Folders
             'wn-media-folders',
             WP_ADMIN_UI_URL . 'assets/admin-media-folders.css',
             ['wp-admin-core'],
-            WP_ADMIN_UI_VERSION
+            WP_ADMIN_UI_ASSET_VER
         );
 
         wp_enqueue_script(
             'wn-media-folders',
             WP_ADMIN_UI_URL . 'assets/admin-media-folders.js',
             ['jquery'],
-            WP_ADMIN_UI_VERSION,
+            WP_ADMIN_UI_ASSET_VER,
             true
         );
 

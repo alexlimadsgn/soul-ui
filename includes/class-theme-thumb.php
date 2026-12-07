@@ -73,14 +73,14 @@ class WP_Admin_UI_Theme_Thumb
             'wn-theme-thumb',
             WP_ADMIN_UI_URL . 'assets/admin-theme-thumb.css',
             ['wp-admin-core'],
-            WP_ADMIN_UI_VERSION
+            WP_ADMIN_UI_ASSET_VER
         );
 
         wp_enqueue_script(
             'wn-theme-thumb',
             WP_ADMIN_UI_URL . 'assets/admin-theme-thumb.js',
             ['jquery'],
-            WP_ADMIN_UI_VERSION,
+            WP_ADMIN_UI_ASSET_VER,
             true
         );
 

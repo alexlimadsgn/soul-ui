@@ -246,6 +246,7 @@
         showLoader();
 
         fetch(url, {
+            cache: 'no-store', // nunca reaproveitar uma resposta guardada
             headers: {
                 'X-PJAX': 'true',
                 'X-Requested-With': 'XMLHttpRequest'
