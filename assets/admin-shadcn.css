@@ -3345,3 +3345,20 @@ body.wn-active .theme-browser .theme:has(.update-message.notice-warning:not(.hid
 }
 /* Card de Adicionar temas: o texto "Detalhes e pré-visualização" é maior, mantém numa linha */
 body.wn-active .theme-browser .theme span.more-details { display: inline-flex; align-items: center; }
+
+/* ── Temas: grade com cards da mesma altura (o card "Adicionar tema" acompanha) ─ */
+body.wn-active.themes-php .theme-browser .themes {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 24px;
+    padding: 0 !important;
+}
+body.wn-active.themes-php .theme-browser .themes::before,
+body.wn-active.themes-php .theme-browser .themes::after { display: none !important; }
+body.wn-active.themes-php .theme-browser .theme {
+    float: none !important;
+    width: auto !important;
+    margin: 0 !important;
+}
+body.wn-active.themes-php .theme-browser .theme.add-new-theme:before { display: none !important; }
+body.wn-active.themes-php .theme-browser .theme.add-new-theme { min-height: 260px; }

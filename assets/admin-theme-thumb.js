@@ -201,3 +201,88 @@
         }).observe(document.querySelector('.wrap') || document.body, { childList: true, subtree: true });
     }
 })(jQuery);
+
+/**
+ * Soul UI — Tela de Temas como área de soltar: arrastar um .zip para qualquer
+ * lugar da página envia o tema pelo formulário de instalação do WordPress.
+ */
+(function () {
+    'use strict';
+
+    var D = window.wnThemeThumb;
+    if (!D || !D.uploadNonce || !D.uploadUrl) return;
+    if (!document.body.classList.contains('themes-php')) return;
+
+    var overlay = document.createElement('div');
+    overlay.className = 'wn-page-drop';
+    overlay.innerHTML =
+        '<div class="wn-page-drop-box">' +
+            '<span class="wn-page-drop-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg></span>' +
+            '<p class="wn-page-drop-title">Solte o .zip para instalar o tema</p>' +
+            '<p class="wn-page-drop-sub">O envio começa assim que você soltar o arquivo</p>' +
+        '</div>';
+    document.body.appendChild(overlay);
+
+    var depth = 0;
+    function hasFiles(e) {
+        var t = e.dataTransfer && e.dataTransfer.types;
+        return t && Array.prototype.indexOf.call(t, 'Files') !== -1;
+    }
+    function show(on) { overlay.classList.toggle('is-on', on); }
+
+    document.addEventListener('dragenter', function (e) {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        depth++;
+        show(true);
+    });
+    document.addEventListener('dragover', function (e) {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+    });
+    document.addEventListener('dragleave', function (e) {
+        if (!hasFiles(e)) return;
+        depth = Math.max(0, depth - 1);
+        if (!depth) show(false);
+    });
+    document.addEventListener('drop', function (e) {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        depth = 0;
+        show(false);
+
+        var file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        if (!/\.zip$/i.test(file.name)) {
+            if (window.wnToast) window.wnToast('Envie um arquivo .zip de tema.', 'error');
+            return;
+        }
+
+        // Mesmo formulário da tela "Adicionar tema → Enviar tema"
+        var form = document.createElement('form');
+        form.method = 'post';
+        form.enctype = 'multipart/form-data';
+        form.action = D.uploadUrl;
+        form.style.display = 'none';
+        form.innerHTML =
+            '<input type="hidden" name="_wpnonce" value="' + D.uploadNonce + '">' +
+            '<input type="hidden" name="_wp_http_referer" value="' + location.pathname + location.search + '">' +
+            '<input type="file" name="themezip" accept=".zip">' +
+            '<input type="hidden" name="install-theme-submit" value="1">';
+        var input = form.querySelector('input[type="file"]');
+        try {
+            var dt = new DataTransfer();
+            dt.items.add(file);
+            input.files = dt.files;
+        } catch (err) {
+            if (window.wnToast) window.wnToast('Seu navegador não permite este envio. Use Adicionar tema → Enviar tema.', 'error');
+            return;
+        }
+        document.body.appendChild(form);
+        overlay.classList.add('is-on', 'is-sending');
+        overlay.querySelector('.wn-page-drop-title').textContent = 'Enviando ' + file.name + '…';
+        overlay.querySelector('.wn-page-drop-sub').textContent = 'Você será levado à instalação do tema';
+        form.submit();
+    });
+})();

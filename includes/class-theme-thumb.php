@@ -90,6 +90,9 @@ class WP_Admin_UI_Theme_Thumb
             'maxSize' => self::max_size(),
             'maxZip'  => (int) wp_max_upload_size(),
             'canZip'  => current_user_can('upload_themes'),
+            // Soltar um .zip em qualquer lugar da tela instala o tema (formulário de envio do WordPress)
+            'uploadUrl'   => self_admin_url('update.php?action=upload-theme'),
+            'uploadNonce' => current_user_can('upload_themes') ? wp_create_nonce('theme-upload') : '',
             'i18n'    => [
                 'button'  => __('Thumb', 'soul-ui'),
                 'title'   => __('Enviar imagem de pré-visualização do tema', 'soul-ui'),
