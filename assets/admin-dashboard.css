@@ -34,7 +34,7 @@
     --dx-accent: var(--wn-accent, #3858e9);
     color: var(--sh-fg, #09090b);
     font-family: var(--wn-font);
-    max-width: 1320px;
+    max-width: none;
 }
 
 #wn-dashboard-wrap a {
