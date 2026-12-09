@@ -59,7 +59,7 @@ if (!defined('ABSPATH')) {
             <!-- Coluna da Esquerda - Imagem SVG -->
             <div class="img-holder on-top">
                 <div class="info-holder">
-                    <img src="<?php echo esc_url(plugins_url('../assets/images/graphic.svg', __FILE__)); ?>" alt="<?php echo esc_attr(wpmc_text('title')); ?>">
+                    <img src="<?php echo esc_url(wpmc_illustration_url()); ?>" alt="<?php echo esc_attr(wpmc_text('title')); ?>">
                 </div>
             </div>
 

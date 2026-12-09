@@ -27,6 +27,7 @@ function wpmc_init() {
         'wpmc_text_secondary' => 'soul_ui_sanitize_color',
         'wpmc_accent_color'   => 'soul_ui_sanitize_color',
         'wpmc_card_bg'        => 'soul_ui_sanitize_color',
+        'wpmc_illustration_id' => 'absint',
         'wpmc_font_family'    => 'wpmc_sanitize_font',
     );
     // Textos personalizáveis (vazio = texto padrão)
@@ -80,12 +81,25 @@ function wpmc_get_color($option, $default) {
 }
 
 // Enfileira os scripts e estilos necessários para o Color Picker no admin
+// URL da ilustração da página de manutenção (personalizada ou padrão)
+function wpmc_illustration_url() {
+    $id = absint(get_option('wpmc_illustration_id'));
+    if ($id) {
+        $url = wp_get_attachment_image_url($id, 'large');
+        if ($url) {
+            return $url;
+        }
+    }
+    return plugins_url('assets/images/graphic.svg', __FILE__);
+}
+
 function wpmc_admin_enqueue_scripts($hook) {
     // Apenas na tela do módulo (páginas ?page= sempre carregam por completo)
     if ($hook !== 'settings_page_wp-maintenance-contacts') {
         return;
     }
     wp_enqueue_style('wpmc-admin-css', WP_ADMIN_UI_URL . 'wp-maintenance-contacts/assets/css/admin.css', array(), WP_ADMIN_UI_ASSET_VER);
+    wp_enqueue_media();
     wp_enqueue_script('wpmc-admin-js', WP_ADMIN_UI_URL . 'wp-maintenance-contacts/assets/js/admin.js', array('jquery', 'postbox'), WP_ADMIN_UI_ASSET_VER, true);
 
     wp_localize_script('wpmc-admin-js', 'wpmcData', array(
@@ -393,6 +407,24 @@ function wpmc_options_page() {
                                                         <input type="text" name="wpmc_accent_color" value="<?php echo esc_attr($accent_color); ?>" class="wpmc-color-picker" readonly />
                                                     </div>
                                                     <p class="description"><?php _e('Ícones, links e efeitos hover.', 'wp-maintenance-contacts'); ?></p>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <th scope="row"><?php _e('Ilustração', 'wp-maintenance-contacts'); ?></th>
+                                                <td>
+                                                    <?php
+                                                    $ill_id  = absint(get_option('wpmc_illustration_id'));
+                                                    $ill_url = wpmc_illustration_url();
+                                                    ?>
+                                                    <div class="wpmc-illustration-field">
+                                                        <img src="<?php echo esc_url($ill_url); ?>" class="wpmc-illustration-thumb" data-default="<?php echo esc_url(plugins_url('assets/images/graphic.svg', __FILE__)); ?>" alt="">
+                                                        <input type="hidden" name="wpmc_illustration_id" id="wpmc_illustration_id" value="<?php echo esc_attr($ill_id ?: ''); ?>">
+                                                        <p>
+                                                            <button type="button" class="button" id="wpmc-illustration-select"><?php _e('Escolher imagem', 'wp-maintenance-contacts'); ?></button>
+                                                            <button type="button" class="button-link button-link-delete" id="wpmc-illustration-reset" <?php echo $ill_id ? '' : 'hidden'; ?>><?php _e('Repor padrão', 'wp-maintenance-contacts'); ?></button>
+                                                        </p>
+                                                    </div>
+                                                    <p class="description"><?php _e('Imagem da coluna esquerda da página de manutenção (SVG, PNG, JPG ou WebP).', 'wp-maintenance-contacts'); ?></p>
                                                 </td>
                                             </tr>
                                         </table>

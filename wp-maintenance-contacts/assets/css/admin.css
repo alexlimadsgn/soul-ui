@@ -923,3 +923,16 @@
     justify-content: center;
 }
 body.wpmc-modal-open { overflow: hidden; }
+
+/* Campo de ilustração */
+.wpmc-illustration-thumb {
+    display: block;
+    max-width: 220px;
+    max-height: 160px;
+    padding: 8px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    object-fit: contain;
+}
+.wpmc-illustration-field p { display: flex; align-items: center; gap: 12px; }

@@ -659,3 +659,28 @@ jQuery(function ($) {
         if (e.key === 'Escape' && !$modal.is('[hidden]')) closeModal();
     });
 });
+
+/* Seletor da ilustração (Biblioteca de Media) */
+jQuery(function ($) {
+    var frame, $id = $('#wpmc_illustration_id'), $thumb = $('.wpmc-illustration-thumb'), $reset = $('#wpmc-illustration-reset');
+    $('#wpmc-illustration-select').on('click', function (e) {
+        e.preventDefault();
+        if (!frame) {
+            frame = wp.media({ title: 'Escolher ilustração', button: { text: 'Usar esta imagem' }, library: { type: 'image' }, multiple: false });
+            frame.on('select', function () {
+                var a = frame.state().get('selection').first().toJSON();
+                var url = (a.sizes && a.sizes.large) ? a.sizes.large.url : a.url;
+                $id.val(a.id);
+                $thumb.attr('src', url);
+                $reset.removeAttr('hidden');
+            });
+        }
+        frame.open();
+    });
+    $reset.on('click', function (e) {
+        e.preventDefault();
+        $id.val('');
+        $thumb.attr('src', $thumb.data('default'));
+        $reset.attr('hidden', true);
+    });
+});
