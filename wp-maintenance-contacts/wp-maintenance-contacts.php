@@ -86,7 +86,7 @@ function wpmc_admin_enqueue_scripts($hook) {
         return;
     }
     wp_enqueue_style('wpmc-admin-css', WP_ADMIN_UI_URL . 'wp-maintenance-contacts/assets/css/admin.css', array(), WP_ADMIN_UI_ASSET_VER);
-    wp_enqueue_script('wpmc-admin-js', WP_ADMIN_UI_URL . 'wp-maintenance-contacts/assets/js/admin.js', array('jquery'), WP_ADMIN_UI_ASSET_VER, true);
+    wp_enqueue_script('wpmc-admin-js', WP_ADMIN_UI_URL . 'wp-maintenance-contacts/assets/js/admin.js', array('jquery', 'postbox'), WP_ADMIN_UI_ASSET_VER, true);
 
     wp_localize_script('wpmc-admin-js', 'wpmcData', array(
         'ajaxUrl'  => admin_url('admin-ajax.php'),
@@ -224,7 +224,10 @@ function wpmc_options_page() {
                         <!-- ABA: INFORMAÇÕES E CONTATOS -->
                         <div id="tab-general" class="postbox wpmc-admin-section <?php echo $active_tab === 'general' ? 'active' : ''; ?>">
                             <div class="postbox-header">
-                                <h2 class="hndle"><span><?php _e('Informações e Contatos', 'wp-maintenance-contacts'); ?></span></h2>
+                                <h2 class="hndle ui-sortable-handle"><span><?php _e('Informações e Contatos', 'wp-maintenance-contacts'); ?></span></h2>
+                                <div class="handle-actions hide-if-no-js">
+                                    <button type="button" class="handlediv" aria-expanded="true"><span class="screen-reader-text"><?php _e('Alternar painel', 'wp-maintenance-contacts'); ?></span><span class="toggle-indicator" aria-hidden="true"></span></button>
+                                </div>
                             </div>
                             <div class="inside">
                                 <table class="form-table">
@@ -265,13 +268,12 @@ function wpmc_options_page() {
                         <!-- ABA: DESIGN E APARÊNCIA -->
                         <div id="tab-design" class="postbox wpmc-admin-section <?php echo $active_tab === 'design' ? 'active' : ''; ?>">
                             <div class="postbox-header">
-                                <h2 class="hndle"><span><?php _e('Design e Aparência', 'wp-maintenance-contacts'); ?></span></h2>
+                                <h2 class="hndle ui-sortable-handle"><span><?php _e('Design e Aparência', 'wp-maintenance-contacts'); ?></span></h2>
+                                <div class="handle-actions hide-if-no-js">
+                                    <button type="button" class="handlediv" aria-expanded="true"><span class="screen-reader-text"><?php _e('Alternar painel', 'wp-maintenance-contacts'); ?></span><span class="toggle-indicator" aria-hidden="true"></span></button>
+                                </div>
                             </div>
                             <div class="inside">
-                                <div class="wpmc-design-grid-layout">
-                                    
-                                    <!-- Coluna da Esquerda: Controles de Estilo -->
-                                    <div class="wpmc-design-controls-col">
                                         <table class="form-table wpmc-design-table">
 <?php $wpmc_txt_defaults = wpmc_text_defaults(); ?>
                                             <tr valign="top">
@@ -394,10 +396,124 @@ function wpmc_options_page() {
                                                 </td>
                                             </tr>
                                         </table>
-                                    </div>
+                            </div>
+                        </div><!-- /#tab-design -->
 
-                                    <!-- Coluna da Direita: Pré-visualização em Tempo Real -->
-                                    <div class="wpmc-design-preview-col">
+                        <!-- ABA: IPs PERMITIDOS -->
+                        <div id="tab-ips" class="postbox wpmc-admin-section <?php echo $active_tab === 'ips' ? 'active' : ''; ?>">
+                            <div class="postbox-header">
+                                <h2 class="hndle ui-sortable-handle">
+                                    <span><?php _e('IPs Permitidos', 'wp-maintenance-contacts'); ?></span>
+                                </h2>
+                                <div class="handle-actions hide-if-no-js">
+                                    <button type="button" class="handlediv" aria-expanded="true"><span class="screen-reader-text"><?php _e('Alternar painel', 'wp-maintenance-contacts'); ?></span><span class="toggle-indicator" aria-hidden="true"></span></button>
+                                </div>
+                            </div>
+                            <div class="inside">
+                                <div class="wpmc-ip-current-card">
+                                    <div class="wpmc-ip-current-label"><?php _e('Seu IP Atual detectado:', 'wp-maintenance-contacts'); ?></div>
+                                    <div class="wpmc-ip-current-value"><?php echo esc_html($visitor_ip ?: __('Detectando...', 'wp-maintenance-contacts')); ?></div>
+                                    <button type="button" id="wpmc-add-my-ip" class="button button-secondary" data-ip="<?php echo esc_attr($visitor_ip); ?>" <?php echo $visitor_ip ? '' : 'style="display:none;"'; ?>>
+                                        <?php _e('+ Adicionar meu IP à lista', 'wp-maintenance-contacts'); ?>
+                                    </button>
+                                </div>
+
+                                <table class="form-table">
+                                    <tr valign="top">
+                                        <th scope="row">
+                                            <?php _e('Lista de IPs', 'wp-maintenance-contacts'); ?>
+                                            <?php if ($ip_count > 0) : ?>
+                                                <br><span class="wpmc-ip-count-badge"><?php echo sprintf(__('%d autorizado(s)', 'wp-maintenance-contacts'), $ip_count); ?></span>
+                                            <?php endif; ?>
+                                        </th>
+                                        <td>
+                                            <textarea
+                                                id="wpmc-allowed-ips"
+                                                name="wpmc_allowed_ips"
+                                                class="large-text"
+                                                rows="8"
+                                                placeholder="<?php esc_attr_e("Um endereço IP por linha\nEx: 192.168.1.1\n    203.0.113.42", 'wp-maintenance-contacts'); ?>"
+                                            ><?php echo esc_textarea($allowed_ips); ?></textarea>
+                                            <p class="description">
+                                                <?php _e('Os visitantes com estes IPs podem ver o site normalmente, mesmo com manutenção ativa. <strong>Administradores sempre têm acesso.</strong>', 'wp-maintenance-contacts'); ?>
+                                            </p>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div><!-- /#tab-ips -->
+
+                    </div><!-- /#post-body-content -->
+
+                    <!-- SIDEBAR -->
+                    <div id="postbox-container-1" class="postbox-container wpmc-postbox-sidebar">
+
+                        <!-- Card: Publicar -->
+                        <div id="submitdiv" class="postbox">
+                            <div class="postbox-header">
+                                <h2 class="hndle ui-sortable-handle"><span><?php _e('Publicar', 'wp-maintenance-contacts'); ?></span></h2>
+                                <div class="handle-actions hide-if-no-js">
+                                    <button type="button" class="handlediv" aria-expanded="true"><span class="screen-reader-text"><?php _e('Alternar painel', 'wp-maintenance-contacts'); ?></span><span class="toggle-indicator" aria-hidden="true"></span></button>
+                                </div>
+                            </div>
+                            <div class="inside">
+                                <div class="submitbox" id="submitbox">
+                                    <div id="minor-publishing">
+                                        <div id="misc-publishing-actions">
+                                            <div class="misc-pub-section misc-pub-post-status">
+                                                Status: <strong><?php echo $is_active ? __('Manutenção Ativa', 'wp-maintenance-contacts') : __('Site Online', 'wp-maintenance-contacts'); ?></strong>
+                                            </div>
+                                            <div class="misc-pub-section">
+                                                IPs autorizados: <strong><?php echo $ip_count; ?></strong>
+                                            </div>
+                                            <div class="misc-pub-section misc-pub-section-last">
+                                                Versão: <strong>1.0.0</strong>
+                                            </div>
+                                        </div>
+                                        <div class="clear"></div>
+                                    </div>
+                                    <div id="major-publishing-actions">
+                                        <div id="publishing-action">
+                                            <input type="submit" name="submit" id="publish" class="button button-primary button-large wpmc-btn-block" value="<?php esc_attr_e('Guardar alterações', 'wp-maintenance-contacts'); ?>">
+                                        </div>
+                                        <div class="clear"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card: Acesso Rápido -->
+                        <div id="wpmc-quickaccess" class="postbox">
+                            <div class="postbox-header">
+                                <h2 class="hndle ui-sortable-handle"><span><?php _e('Acesso Rápido', 'wp-maintenance-contacts'); ?></span></h2>
+                                <div class="handle-actions hide-if-no-js">
+                                    <button type="button" class="handlediv" aria-expanded="true"><span class="screen-reader-text"><?php _e('Alternar painel', 'wp-maintenance-contacts'); ?></span><span class="toggle-indicator" aria-hidden="true"></span></button>
+                                </div>
+                            </div>
+                            <div class="inside">
+                                <p><button type="button" id="wpmc-open-preview" class="button button-secondary wpmc-btn-block">
+                                    <span class="dashicons dashicons-visibility"></span> <?php _e('Pré-visualizar', 'wp-maintenance-contacts'); ?>
+                                </button></p>
+                                <p><a href="<?php echo esc_url(home_url('/')); ?>" target="_blank" class="button button-secondary wpmc-btn-block">
+                                    <span class="dashicons dashicons-external"></span> <?php _e('Ver Site', 'wp-maintenance-contacts'); ?>
+                                </a></p>
+                                <p><a href="<?php echo esc_url(admin_url('customize.php')); ?>" class="button button-secondary wpmc-btn-block">
+                                    <span class="dashicons dashicons-art"></span> <?php _e('Personalizador', 'wp-maintenance-contacts'); ?>
+                                </a></p>
+                            </div>
+                        </div>
+
+                    </div><!-- /.wpmc-postbox-sidebar -->
+
+                </div><!-- /#post-body -->
+            </div><!-- /#poststuff -->
+
+        </form>
+    <!-- Modal: Pré-visualização -->
+    <div id="wpmc-preview-modal" class="wpmc-modal" hidden>
+        <div class="wpmc-modal-backdrop" data-wpmc-close></div>
+        <div class="wpmc-modal-dialog" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e('Pré-visualização', 'wp-maintenance-contacts'); ?>">
+            <button type="button" class="wpmc-modal-close" data-wpmc-close aria-label="<?php esc_attr_e('Fechar', 'wp-maintenance-contacts'); ?>"><span class="dashicons dashicons-no-alt"></span></button>
                                         <div class="wpmc-live-preview-card">
                                             <div class="wpmc-live-preview-header">
                                                 <span class="wpmc-live-preview-badge">
@@ -479,110 +595,8 @@ function wpmc_options_page() {
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
-
-                                </div><!-- /.wpmc-design-grid-layout -->
-                            </div>
-                        </div><!-- /#tab-design -->
-
-                        <!-- ABA: IPs PERMITIDOS -->
-                        <div id="tab-ips" class="postbox wpmc-admin-section <?php echo $active_tab === 'ips' ? 'active' : ''; ?>">
-                            <div class="postbox-header">
-                                <h2 class="hndle">
-                                    <span><?php _e('IPs Permitidos', 'wp-maintenance-contacts'); ?></span>
-                                </h2>
-                            </div>
-                            <div class="inside">
-                                <div class="wpmc-ip-current-card">
-                                    <div class="wpmc-ip-current-label"><?php _e('Seu IP Atual detectado:', 'wp-maintenance-contacts'); ?></div>
-                                    <div class="wpmc-ip-current-value"><?php echo esc_html($visitor_ip ?: __('Detectando...', 'wp-maintenance-contacts')); ?></div>
-                                    <button type="button" id="wpmc-add-my-ip" class="button button-secondary" data-ip="<?php echo esc_attr($visitor_ip); ?>" <?php echo $visitor_ip ? '' : 'style="display:none;"'; ?>>
-                                        <?php _e('+ Adicionar meu IP à lista', 'wp-maintenance-contacts'); ?>
-                                    </button>
-                                </div>
-
-                                <table class="form-table">
-                                    <tr valign="top">
-                                        <th scope="row">
-                                            <?php _e('Lista de IPs', 'wp-maintenance-contacts'); ?>
-                                            <?php if ($ip_count > 0) : ?>
-                                                <br><span class="wpmc-ip-count-badge"><?php echo sprintf(__('%d autorizado(s)', 'wp-maintenance-contacts'), $ip_count); ?></span>
-                                            <?php endif; ?>
-                                        </th>
-                                        <td>
-                                            <textarea
-                                                id="wpmc-allowed-ips"
-                                                name="wpmc_allowed_ips"
-                                                class="large-text"
-                                                rows="8"
-                                                placeholder="<?php esc_attr_e("Um endereço IP por linha\nEx: 192.168.1.1\n    203.0.113.42", 'wp-maintenance-contacts'); ?>"
-                                            ><?php echo esc_textarea($allowed_ips); ?></textarea>
-                                            <p class="description">
-                                                <?php _e('Os visitantes com estes IPs podem ver o site normalmente, mesmo com manutenção ativa. <strong>Administradores sempre têm acesso.</strong>', 'wp-maintenance-contacts'); ?>
-                                            </p>
-                                        </td>
-                                    </tr>
-                                </table>
-                            </div>
-                        </div><!-- /#tab-ips -->
-
-                    </div><!-- /#post-body-content -->
-
-                    <!-- SIDEBAR -->
-                    <div id="postbox-container-1" class="postbox-container wpmc-postbox-sidebar">
-
-                        <!-- Card: Publicar -->
-                        <div id="submitdiv" class="postbox">
-                            <div class="postbox-header">
-                                <h2 class="hndle"><span><?php _e('Publicar', 'wp-maintenance-contacts'); ?></span></h2>
-                            </div>
-                            <div class="inside">
-                                <div class="submitbox" id="submitbox">
-                                    <div id="minor-publishing">
-                                        <div id="misc-publishing-actions">
-                                            <div class="misc-pub-section misc-pub-post-status">
-                                                Status: <strong><?php echo $is_active ? __('Manutenção Ativa', 'wp-maintenance-contacts') : __('Site Online', 'wp-maintenance-contacts'); ?></strong>
-                                            </div>
-                                            <div class="misc-pub-section">
-                                                IPs autorizados: <strong><?php echo $ip_count; ?></strong>
-                                            </div>
-                                            <div class="misc-pub-section misc-pub-section-last">
-                                                Versão: <strong>1.0.0</strong>
-                                            </div>
-                                        </div>
-                                        <div class="clear"></div>
-                                    </div>
-                                    <div id="major-publishing-actions">
-                                        <div id="publishing-action">
-                                            <input type="submit" name="submit" id="publish" class="button button-primary button-large wpmc-btn-block" value="<?php esc_attr_e('Guardar alterações', 'wp-maintenance-contacts'); ?>">
-                                        </div>
-                                        <div class="clear"></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Card: Acesso Rápido -->
-                        <div id="wpmc-quickaccess" class="postbox">
-                            <div class="postbox-header">
-                                <h2 class="hndle"><span><?php _e('Acesso Rápido', 'wp-maintenance-contacts'); ?></span></h2>
-                            </div>
-                            <div class="inside">
-                                <p><a href="<?php echo esc_url(home_url('/')); ?>" target="_blank" class="button button-secondary wpmc-btn-block">
-                                    <span class="dashicons dashicons-external"></span> <?php _e('Ver Site', 'wp-maintenance-contacts'); ?>
-                                </a></p>
-                                <p><a href="<?php echo esc_url(admin_url('customize.php')); ?>" class="button button-secondary wpmc-btn-block">
-                                    <span class="dashicons dashicons-art"></span> <?php _e('Personalizador', 'wp-maintenance-contacts'); ?>
-                                </a></p>
-                            </div>
-                        </div>
-
-                    </div><!-- /.wpmc-postbox-sidebar -->
-
-                </div><!-- /#post-body -->
-            </div><!-- /#poststuff -->
-
-        </form>
+        </div>
+    </div>
     </div>
     <?php
 }

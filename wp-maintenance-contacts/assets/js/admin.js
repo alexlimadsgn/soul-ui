@@ -640,3 +640,22 @@ jQuery(document).ready(function($) {
         }
     }
 });
+
+/* Postboxes padrão do WordPress + modal de pré-visualização */
+jQuery(function ($) {
+    if (window.postboxes && typeof pagenow !== 'undefined') {
+        postboxes.add_postbox_toggles(pagenow);
+    }
+
+    var $modal = $('#wpmc-preview-modal');
+    function closeModal() { $modal.attr('hidden', true); $('body').removeClass('wpmc-modal-open'); }
+    $('#wpmc-open-preview').on('click', function () {
+        $modal.removeAttr('hidden');
+        $('body').addClass('wpmc-modal-open');
+        $modal.find('.wpmc-modal-close').trigger('focus');
+    });
+    $modal.on('click', '[data-wpmc-close]', closeModal);
+    $(document).on('keydown', function (e) {
+        if (e.key === 'Escape' && !$modal.is('[hidden]')) closeModal();
+    });
+});
