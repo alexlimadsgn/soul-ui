@@ -32,6 +32,10 @@ function wpmc_init() {
     );
     // Textos personalizáveis (vazio = texto padrão)
     foreach (array_keys(wpmc_text_defaults()) as $key) {
+        if ($key === 'credit_url') {
+            $fields['wpmc_txt_' . $key] = 'esc_url_raw';
+            continue;
+        }
         $fields['wpmc_txt_' . $key] = in_array($key, array('desc', 'desc_empty'), true) ? 'sanitize_textarea_field' : 'sanitize_text_field';
     }
     foreach ($fields as $option => $callback) {
@@ -58,6 +62,9 @@ function wpmc_text_defaults() {
         'label_email'   => __('E-mail', 'wp-maintenance-contacts'),
         'label_address' => __('Morada', 'wp-maintenance-contacts'),
         'copyright'     => __('Todos os direitos reservados.', 'wp-maintenance-contacts'),
+        'credit_prefix' => __('Desenvolvido por', 'wp-maintenance-contacts'),
+        'credit_name'   => 'Agilstore',
+        'credit_url'    => 'https://agilstore.pt',
     );
 }
 
@@ -340,6 +347,15 @@ function wpmc_options_page() {
                                                 <td>
                                                     <input type="text" class="regular-text wpmc-text-field" data-wpmc-text="copyright" name="wpmc_txt_copyright" value="<?php echo esc_attr(get_option('wpmc_txt_copyright', '')); ?>" placeholder="<?php echo esc_attr($wpmc_txt_defaults['copyright']); ?>">
                                                     <p class="description"><?php _e('Aparece após "Copyright © ano Empresa."', 'wp-maintenance-contacts'); ?></p>
+                                                </td>
+                                            </tr>
+                                            <tr valign="top">
+                                                <th scope="row"><?php _e('Crédito do Rodapé', 'wp-maintenance-contacts'); ?></th>
+                                                <td>
+                                                    <p><input type="text" class="regular-text" name="wpmc_txt_credit_prefix" value="<?php echo esc_attr(get_option('wpmc_txt_credit_prefix', '')); ?>" placeholder="<?php echo esc_attr($wpmc_txt_defaults['credit_prefix']); ?>" aria-label="<?php esc_attr_e('Texto antes do nome', 'wp-maintenance-contacts'); ?>"></p>
+                                                    <p><input type="text" class="regular-text" name="wpmc_txt_credit_name" value="<?php echo esc_attr(get_option('wpmc_txt_credit_name', '')); ?>" placeholder="<?php echo esc_attr($wpmc_txt_defaults['credit_name']); ?>" aria-label="<?php esc_attr_e('Nome da empresa', 'wp-maintenance-contacts'); ?>"></p>
+                                                    <p><input type="url" class="regular-text" name="wpmc_txt_credit_url" value="<?php echo esc_attr(get_option('wpmc_txt_credit_url', '')); ?>" placeholder="<?php echo esc_attr($wpmc_txt_defaults['credit_url']); ?>" aria-label="<?php esc_attr_e('Link da empresa', 'wp-maintenance-contacts'); ?>"></p>
+                                                    <p class="description"><?php _e('Texto, nome e link do "Desenvolvido por" no fim da página. Vazio = padrão.', 'wp-maintenance-contacts'); ?></p>
                                                 </td>
                                             </tr>
                                             <tr valign="top">

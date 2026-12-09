@@ -153,7 +153,7 @@ if (!defined('ABSPATH')) {
                                 ?>
                             </p>
                             <p class="footer-attribution">
-                                <?php _e('Desenvolvido por', 'wp-maintenance-contacts'); ?> <a href="https://agilstore.pt" target="_blank" rel="noopener noreferrer">Agilstore</a>
+                                <?php echo esc_html(wpmc_text('credit_prefix')); ?> <a href="<?php echo esc_url(wpmc_text('credit_url')); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html(wpmc_text('credit_name')); ?></a>
                             </p>
                         </footer>
 
