@@ -29,6 +29,10 @@ function wpmc_init() {
         'wpmc_card_bg'        => 'soul_ui_sanitize_color',
         'wpmc_font_family'    => 'wpmc_sanitize_font',
     );
+    // Textos personalizáveis (vazio = texto padrão)
+    foreach (array_keys(wpmc_text_defaults()) as $key) {
+        $fields['wpmc_txt_' . $key] = in_array($key, array('desc', 'desc_empty'), true) ? 'sanitize_textarea_field' : 'sanitize_text_field';
+    }
     foreach ($fields as $option => $callback) {
         register_setting('wpmc_settings_group', $option, array('sanitize_callback' => $callback));
     }
@@ -39,6 +43,31 @@ function wpmc_init() {
     ));
 }
 add_action('admin_init', 'wpmc_init');
+
+/**
+ * Textos padrão da página de manutenção.
+ */
+function wpmc_text_defaults() {
+    return array(
+        'company'       => get_bloginfo('name'),
+        'title'         => __('Estamos em manutenção', 'wp-maintenance-contacts'),
+        'desc'          => __('O nosso website está a passar por atualizações para melhorar a sua experiência. Entretanto, ainda pode entrar em contacto connosco através dos canais abaixo:', 'wp-maintenance-contacts'),
+        'desc_empty'    => __('O nosso website está a passar por atualizações para melhorar a sua experiência. Voltaremos em breve com novidades!', 'wp-maintenance-contacts'),
+        'label_phone'   => __('Telefone', 'wp-maintenance-contacts'),
+        'label_email'   => __('E-mail', 'wp-maintenance-contacts'),
+        'label_address' => __('Morada', 'wp-maintenance-contacts'),
+        'copyright'     => __('Todos os direitos reservados.', 'wp-maintenance-contacts'),
+    );
+}
+
+/**
+ * Texto configurado ou o padrão quando vazio.
+ */
+function wpmc_text($key) {
+    $defaults = wpmc_text_defaults();
+    $value = trim((string) get_option('wpmc_txt_' . $key, ''));
+    return $value !== '' ? $value : (isset($defaults[$key]) ? $defaults[$key] : '');
+}
 
 function wpmc_sanitize_font($value) {
     return in_array($value, array('Outfit', 'Inter', 'Poppins', 'Roboto', 'Montserrat'), true) ? $value : 'Outfit';
@@ -244,6 +273,59 @@ function wpmc_options_page() {
                                     <!-- Coluna da Esquerda: Controles de Estilo -->
                                     <div class="wpmc-design-controls-col">
                                         <table class="form-table wpmc-design-table">
+<?php $wpmc_txt_defaults = wpmc_text_defaults(); ?>
+                                            <tr valign="top">
+                                                <th scope="row"><?php _e('Nome da Empresa', 'wp-maintenance-contacts'); ?></th>
+                                                <td>
+                                                    <input type="text" class="regular-text wpmc-text-field" data-wpmc-text="company" name="wpmc_txt_company" value="<?php echo esc_attr(get_option('wpmc_txt_company', '')); ?>" placeholder="<?php echo esc_attr($wpmc_txt_defaults['company']); ?>">
+                                                    <p class="description"><?php _e('Substitui o nome do site no logótipo (sem logo), título e rodapé.', 'wp-maintenance-contacts'); ?></p>
+                                                </td>
+                                            </tr>
+                                            <tr valign="top">
+                                                <th scope="row"><?php _e('Título', 'wp-maintenance-contacts'); ?></th>
+                                                <td>
+                                                    <input type="text" class="regular-text wpmc-text-field" data-wpmc-text="title" name="wpmc_txt_title" value="<?php echo esc_attr(get_option('wpmc_txt_title', '')); ?>" placeholder="<?php echo esc_attr($wpmc_txt_defaults['title']); ?>">
+                                                </td>
+                                            </tr>
+                                            <tr valign="top">
+                                                <th scope="row"><?php _e('Descrição (com contactos)', 'wp-maintenance-contacts'); ?></th>
+                                                <td>
+                                                    <textarea rows="3" class="large-text wpmc-text-field" data-wpmc-text="desc" name="wpmc_txt_desc" placeholder="<?php echo esc_attr($wpmc_txt_defaults['desc']); ?>"><?php echo esc_textarea(get_option('wpmc_txt_desc', '')); ?></textarea>
+                                                    <p class="description"><?php _e('Mostrada quando existem contactos preenchidos.', 'wp-maintenance-contacts'); ?></p>
+                                                </td>
+                                            </tr>
+                                            <tr valign="top">
+                                                <th scope="row"><?php _e('Descrição (sem contactos)', 'wp-maintenance-contacts'); ?></th>
+                                                <td>
+                                                    <textarea rows="3" class="large-text wpmc-text-field" data-wpmc-text="desc_empty" name="wpmc_txt_desc_empty" placeholder="<?php echo esc_attr($wpmc_txt_defaults['desc_empty']); ?>"><?php echo esc_textarea(get_option('wpmc_txt_desc_empty', '')); ?></textarea>
+                                                    <p class="description"><?php _e('Mostrada quando não há contactos.', 'wp-maintenance-contacts'); ?></p>
+                                                </td>
+                                            </tr>
+                                            <tr valign="top">
+                                                <th scope="row"><?php _e('Rótulo do Telefone', 'wp-maintenance-contacts'); ?></th>
+                                                <td>
+                                                    <input type="text" class="regular-text wpmc-text-field" data-wpmc-text="label_phone" name="wpmc_txt_label_phone" value="<?php echo esc_attr(get_option('wpmc_txt_label_phone', '')); ?>" placeholder="<?php echo esc_attr($wpmc_txt_defaults['label_phone']); ?>">
+                                                </td>
+                                            </tr>
+                                            <tr valign="top">
+                                                <th scope="row"><?php _e('Rótulo do E-mail', 'wp-maintenance-contacts'); ?></th>
+                                                <td>
+                                                    <input type="text" class="regular-text wpmc-text-field" data-wpmc-text="label_email" name="wpmc_txt_label_email" value="<?php echo esc_attr(get_option('wpmc_txt_label_email', '')); ?>" placeholder="<?php echo esc_attr($wpmc_txt_defaults['label_email']); ?>">
+                                                </td>
+                                            </tr>
+                                            <tr valign="top">
+                                                <th scope="row"><?php _e('Rótulo da Morada', 'wp-maintenance-contacts'); ?></th>
+                                                <td>
+                                                    <input type="text" class="regular-text wpmc-text-field" data-wpmc-text="label_address" name="wpmc_txt_label_address" value="<?php echo esc_attr(get_option('wpmc_txt_label_address', '')); ?>" placeholder="<?php echo esc_attr($wpmc_txt_defaults['label_address']); ?>">
+                                                </td>
+                                            </tr>
+                                            <tr valign="top">
+                                                <th scope="row"><?php _e('Texto do Rodapé', 'wp-maintenance-contacts'); ?></th>
+                                                <td>
+                                                    <input type="text" class="regular-text wpmc-text-field" data-wpmc-text="copyright" name="wpmc_txt_copyright" value="<?php echo esc_attr(get_option('wpmc_txt_copyright', '')); ?>" placeholder="<?php echo esc_attr($wpmc_txt_defaults['copyright']); ?>">
+                                                    <p class="description"><?php _e('Aparece após "Copyright © ano Empresa."', 'wp-maintenance-contacts'); ?></p>
+                                                </td>
+                                            </tr>
                                             <tr valign="top">
                                                 <th scope="row"><?php _e('Fonte Principal', 'wp-maintenance-contacts'); ?></th>
                                                 <td>
@@ -332,22 +414,23 @@ function wpmc_options_page() {
                                                             if ($logo_img) {
                                                                 echo '<img src="' . esc_url($logo_img[0]) . '" alt="Logo" class="wpmc-preview-logo-img" />';
                                                             } else {
-                                                                echo '<span class="wpmc-preview-logo-text">' . esc_html(get_bloginfo('name')) . '</span>';
+                                                                echo '<span class="wpmc-preview-logo-text" data-wpmc-preview="company">' . esc_html(wpmc_text('company')) . '</span>';
                                                             }
                                                         } else {
-                                                            echo '<span class="wpmc-preview-logo-text">' . esc_html(get_bloginfo('name')) . '</span>';
+                                                            echo '<span class="wpmc-preview-logo-text" data-wpmc-preview="company">' . esc_html(wpmc_text('company')) . '</span>';
                                                         }
                                                         ?>
                                                     </div>
                                                     <div class="wpmc-preview-content">
-                                                        <h3 class="wpmc-preview-h1"><?php _e('Estamos em manutenção', 'wp-maintenance-contacts'); ?></h3>
+                                                        <h3 class="wpmc-preview-h1" data-wpmc-preview="title"><?php echo esc_html(wpmc_text('title')); ?></h3>
                                                         <?php
                                                         $preview_phone   = get_option('wpmc_phone');
                                                         $preview_email   = get_option('wpmc_email');
                                                         $preview_address = get_option('wpmc_address');
                                                         $preview_has_contacts = (!empty($preview_phone) || !empty($preview_email) || !empty($preview_address));
                                                         ?>
-                                                        <p class="wpmc-preview-desc"><?php echo $preview_has_contacts ? __('O nosso website está a passar por atualizações...', 'wp-maintenance-contacts') : __('O nosso website está a passar por atualizações. Voltaremos em breve!', 'wp-maintenance-contacts'); ?></p>
+                                                        <?php $preview_desc_key = $preview_has_contacts ? 'desc' : 'desc_empty'; ?>
+                                                        <p class="wpmc-preview-desc" data-wpmc-preview="<?php echo $preview_desc_key; ?>"><?php echo esc_html(wpmc_text($preview_desc_key)); ?></p>
                                                     </div>
 
                                                     <?php if ($preview_has_contacts) : ?>
@@ -358,7 +441,7 @@ function wpmc_options_page() {
                                                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
                                                             </div>
                                                             <div class="wpmc-preview-contact-details">
-                                                                <span class="wpmc-preview-contact-label"><?php _e('Telefone', 'wp-maintenance-contacts'); ?></span>
+                                                                <span class="wpmc-preview-contact-label" data-wpmc-preview="label_phone"><?php echo esc_html(wpmc_text('label_phone')); ?></span>
                                                                 <span class="wpmc-preview-contact-value"><?php echo esc_html($preview_phone); ?></span>
                                                             </div>
                                                         </div>
@@ -370,7 +453,7 @@ function wpmc_options_page() {
                                                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
                                                             </div>
                                                             <div class="wpmc-preview-contact-details">
-                                                                <span class="wpmc-preview-contact-label"><?php _e('E-mail', 'wp-maintenance-contacts'); ?></span>
+                                                                <span class="wpmc-preview-contact-label" data-wpmc-preview="label_email"><?php echo esc_html(wpmc_text('label_email')); ?></span>
                                                                 <span class="wpmc-preview-contact-value"><?php echo esc_html($preview_email); ?></span>
                                                             </div>
                                                         </div>
@@ -382,7 +465,7 @@ function wpmc_options_page() {
                                                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                                                             </div>
                                                             <div class="wpmc-preview-contact-details">
-                                                                <span class="wpmc-preview-contact-label"><?php _e('Morada', 'wp-maintenance-contacts'); ?></span>
+                                                                <span class="wpmc-preview-contact-label" data-wpmc-preview="label_address"><?php echo esc_html(wpmc_text('label_address')); ?></span>
                                                                 <span class="wpmc-preview-contact-value"><?php echo esc_html($preview_address); ?></span>
                                                             </div>
                                                         </div>
@@ -391,7 +474,7 @@ function wpmc_options_page() {
                                                     <?php endif; ?>
 
                                                     <div class="wpmc-preview-footer-attribution">
-                                                        <span>Copyright &copy; <?php echo date('Y'); ?> <?php echo esc_html(get_bloginfo('name')); ?></span>
+                                                        <span>Copyright &copy; <?php echo date('Y'); ?> <span data-wpmc-preview="company"><?php echo esc_html(wpmc_text('company')); ?></span>. <span data-wpmc-preview="copyright"><?php echo esc_html(wpmc_text('copyright')); ?></span></span>
                                                     </div>
                                                 </div>
                                             </div>

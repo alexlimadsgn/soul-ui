@@ -597,6 +597,13 @@ jQuery(document).ready(function($) {
         }
     }
 
+    // Atualiza os textos do preview (vazio = placeholder/padrão)
+    $(document).on('input', '.wpmc-text-field', function() {
+        var key = $(this).data('wpmc-text');
+        var val = $.trim($(this).val()) || $(this).attr('placeholder') || '';
+        $('[data-wpmc-preview="' + key + '"]').text(val);
+    });
+
     // Inicializa o preview
     updateLivePreview();
 

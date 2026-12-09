@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
 <head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo esc_html(get_bloginfo('name')) . ' - ' . __('Manutenção', 'wp-maintenance-contacts'); ?></title>
+    <title><?php echo esc_html(wpmc_text('company') . ' - ' . wpmc_text('title')); ?></title>
     
     <?php
     // Recupera opções com fallbacks
@@ -59,7 +59,7 @@ if (!defined('ABSPATH')) {
             <!-- Coluna da Esquerda - Imagem SVG -->
             <div class="img-holder on-top">
                 <div class="info-holder">
-                    <img src="<?php echo esc_url(plugins_url('../assets/images/graphic.svg', __FILE__)); ?>" alt="<?php esc_attr_e('Estamos em manutenção', 'wp-maintenance-contacts'); ?>">
+                    <img src="<?php echo esc_url(plugins_url('../assets/images/graphic.svg', __FILE__)); ?>" alt="<?php echo esc_attr(wpmc_text('title')); ?>">
                 </div>
             </div>
 
@@ -74,21 +74,21 @@ if (!defined('ABSPATH')) {
                             if (has_custom_logo()) {
                                 the_custom_logo();
                             } else {
-                                echo '<span class="maintenance-logo-text">' . esc_html(get_bloginfo('name')) . '</span>';
+                                echo '<span class="maintenance-logo-text">' . esc_html(wpmc_text('company')) . '</span>';
                             }
                             ?>
                         </div>
 
                         <!-- Mensagem de Manutenção -->
                         <div class="maintenance-content">
-                            <h1><?php _e('Estamos em manutenção', 'wp-maintenance-contacts'); ?></h1>
+                            <h1><?php echo esc_html(wpmc_text('title')); ?></h1>
                             <?php 
                             $phone   = get_option('wpmc_phone');
                             $email   = get_option('wpmc_email');
                             $address = get_option('wpmc_address');
                             $has_contacts = (!empty($phone) || !empty($email) || !empty($address));
                             ?>
-                            <p><?php echo $has_contacts ? __('O nosso website está a passar por atualizações para melhorar a sua experiência. Entretanto, ainda pode entrar em contacto connosco através dos canais abaixo:', 'wp-maintenance-contacts') : __('O nosso website está a passar por atualizações para melhorar a sua experiência. Voltaremos em breve com novidades!', 'wp-maintenance-contacts'); ?></p>
+                            <p><?php echo nl2br(esc_html(wpmc_text($has_contacts ? 'desc' : 'desc_empty'))); ?></p>
                         </div>
 
                         <?php if ($has_contacts) : ?>
@@ -104,7 +104,7 @@ if (!defined('ABSPATH')) {
                                         </svg>
                                     </div>
                                     <div class="contact-details">
-                                        <span class="contact-label"><?php _e('Telefone', 'wp-maintenance-contacts'); ?></span>
+                                        <span class="contact-label"><?php echo esc_html(wpmc_text('label_phone')); ?></span>
                                         <span class="contact-value"><?php echo esc_html($phone); ?></span>
                                     </div>
                                 </a>
@@ -120,7 +120,7 @@ if (!defined('ABSPATH')) {
                                         </svg>
                                     </div>
                                     <div class="contact-details">
-                                        <span class="contact-label"><?php _e('E-mail', 'wp-maintenance-contacts'); ?></span>
+                                        <span class="contact-label"><?php echo esc_html(wpmc_text('label_email')); ?></span>
                                         <span class="contact-value"><?php echo esc_html($email); ?></span>
                                     </div>
                                 </a>
@@ -136,7 +136,7 @@ if (!defined('ABSPATH')) {
                                         </svg>
                                     </div>
                                     <div class="contact-details">
-                                        <span class="contact-label"><?php _e('Morada', 'wp-maintenance-contacts'); ?></span>
+                                        <span class="contact-label"><?php echo esc_html(wpmc_text('label_address')); ?></span>
                                         <span class="contact-value"><?php echo nl2br(esc_html($address)); ?></span>
                                     </div>
                                 </div>
@@ -149,7 +149,7 @@ if (!defined('ABSPATH')) {
                         <footer class="maintenance-footer">
                             <p class="footer-copy">
                                 <?php 
-                                echo 'Copyright &copy; ' . date('Y') . ' ' . esc_html(get_bloginfo('name')) . '. ' . __('Todos os direitos reservados.', 'wp-maintenance-contacts');
+                                echo 'Copyright &copy; ' . date('Y') . ' ' . esc_html(wpmc_text('company')) . '. ' . esc_html(wpmc_text('copyright'));
                                 ?>
                             </p>
                             <p class="footer-attribution">
