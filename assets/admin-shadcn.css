@@ -1784,7 +1784,7 @@ body.wn-active #drag-drop-area .drag-drop-info {
     color: var(--sh-fg) !important;
 }
 
-body.wn-active .uploader-inline .drop-instructions::before,
+body.wn-active .uploader-inline h2.drop-instructions::before,
 body.wn-active #drag-drop-area .drag-drop-inside::before {
     content: "";
     display: block;
