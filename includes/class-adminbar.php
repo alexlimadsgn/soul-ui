@@ -7,6 +7,7 @@ class WP_Admin_UI_Adminbar {
         add_action( 'admin_body_open', [ __CLASS__, 'render' ], 10 );
         add_action( 'in_admin_header', [ __CLASS__, 'render' ], 10 );
         add_filter( 'show_admin_bar', '__return_false' );
+        add_action( 'admin_head', [ __CLASS__, 'hide_in_block_editor' ] );
         add_action( 'wp_ajax_wn_set_admin_color', [ __CLASS__, 'ajax_set_admin_color' ] );
         add_action( 'wp_ajax_wn_save_custom_colors', [ __CLASS__, 'ajax_save_custom_colors' ] );
         add_action( 'wp_ajax_wn_set_posts_per_page', [ __CLASS__, 'ajax_set_posts_per_page' ] );
@@ -160,6 +161,23 @@ class WP_Admin_UI_Adminbar {
         }
 
         wp_send_json_success( [ 'items' => $items ] );
+    }
+
+    /**
+     * Oculta a barra superior nativa (#wpadminbar) no editor Gutenberg.
+     */
+    public static function hide_in_block_editor(): void {
+        $screen = get_current_screen();
+        if ( ! $screen || ! $screen->is_block_editor() ) {
+            return;
+        }
+        ?>
+        <style id="wn-hide-adminbar-block-editor">
+            #wpadminbar { display: none !important; }
+            html.wp-toolbar { padding-top: 0 !important; }
+            body.block-editor-page .interface-interface-skeleton { top: 0 !important; }
+        </style>
+        <?php
     }
 
     public static function render(): void {
