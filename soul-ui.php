@@ -3,7 +3,7 @@
  * Plugin Name:       Soul UI
  * Plugin URI:        https://alexlimadsgn.framer.ai/
  * Description:       Transforma o painel do WordPress em uma interface moderna e minimalista com controle de acessos integrado, editor Monaco e analytics.
- * Version:           2.2.0
+ * Version:           2.3.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Alex Lima
@@ -18,7 +18,7 @@ defined('ABSPATH') || exit;
 if (!defined('WP_ADMIN_UI_DIR')) {
     define('WP_ADMIN_UI_DIR', plugin_dir_path(__FILE__));
     define('WP_ADMIN_UI_URL', plugin_dir_url(__FILE__));
-    define('WP_ADMIN_UI_VERSION', '2.2.0');
+    define('WP_ADMIN_UI_VERSION', '2.3.0');
     define('WP_ADMIN_UI_BASENAME', plugin_basename(__FILE__));
 
     // Versão dos CSS/JS nas URLs (?ver=): muda sempre que um arquivo do plugin muda,

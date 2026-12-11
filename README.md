@@ -1,6 +1,6 @@
 # Soul UI
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-2.2.0-blue)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-2.3.0-blue)
 ![WordPress](https://img.shields.io/badge/WordPress-6.0%2B-21759b)
 ![PHP](https://img.shields.io/badge/PHP-7.4%2B-777bb4)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)

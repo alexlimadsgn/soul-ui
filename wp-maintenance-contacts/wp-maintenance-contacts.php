@@ -515,7 +515,7 @@ function wpmc_options_page() {
                                                 IPs autorizados: <strong><?php echo $ip_count; ?></strong>
                                             </div>
                                             <div class="misc-pub-section misc-pub-section-last">
-                                                Versão: <strong>1.0.0</strong>
+                                                Versão: <strong><?php echo esc_html(defined('WP_ADMIN_UI_VERSION') ? WP_ADMIN_UI_VERSION : '1.0.0'); ?></strong>
                                             </div>
                                         </div>
                                         <div class="clear"></div>

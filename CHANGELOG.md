@@ -7,7 +7,18 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+## [2.3.0] - 2026-12-11
+
+### Manutenção
+- Pré-visualização abre num modal a partir do botão "Pré-visualizar" na barra lateral; cards usam a marcação padrão de postbox do WordPress (recolher/expandir).
+- Ilustração da página personalizável pela Biblioteca de Media.
+- Crédito do rodapé ("Desenvolvido por", nome e link) personalizável.
+- Card "Publicar" mostra a versão real do plugin.
+
 ### Interface
+- Área de envio de ficheiros mostra apenas um ícone de upload.
+- Barra superior do WordPress oculta no editor de blocos e no Editor do Site.
+
 - Camada visual no estilo shadcn/ui (`admin-shadcn.css`): fonte Inter, botões, campos, tabelas, abas e caixas com tokens neutros; botões primários seguem a cor do esquema.
 - Novo esquema de cores **Claro**, com a barra lateral clara.
 - Menu em duas colunas: coluna de módulos (Painel, Conteúdo, Loja, Marketing, Aparência, Plugins, Definições) e painel com o menu do módulo; plugins comuns são classificados automaticamente e o filtro `soul_ui_menu_module` permite reclassificar.
