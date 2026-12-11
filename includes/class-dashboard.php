@@ -703,7 +703,7 @@ class WP_Admin_UI_Dashboard
                 <dt>PHP</dt><dd><?php echo esc_html(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION); ?></dd>
                 <dt>Manutenção</dt>
                 <dd>
-                    <?php if (get_option('wpmc_active')): ?>
+                    <?php if (function_exists('wpmc_render_maintenance_snackbar') && get_option('wpmc_active')): ?>
                         <span class="dx-pill"><i style="background: #f59e0b"></i>Ativa</span>
                     <?php else: ?>
                         <span class="dx-pill"><i style="background: #16a34a"></i>Desligada</span>

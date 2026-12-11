@@ -37,6 +37,10 @@ if (!defined('WP_ADMIN_UI_DIR')) {
     // Funções compartilhadas (IP do visitante, cores)
     require_once WP_ADMIN_UI_DIR . 'includes/helpers.php';
 
+    // Módulos opcionais (Definições → Módulos)
+    require_once WP_ADMIN_UI_DIR . 'includes/class-modules.php';
+    WP_Admin_UI_Modules::init();
+
     // Lógica de gerenciamento de acessos (herdado do wp-acessos)
     require_once WP_ADMIN_UI_DIR . 'includes/class-access.php';
 
@@ -56,10 +60,16 @@ if (!defined('WP_ADMIN_UI_DIR')) {
     require_once WP_ADMIN_UI_DIR . 'includes/class-theme-thumb.php';
 
     // Módulos integrados adicionais (Cookie Consent, Modo de Manutenção, Editor Monaco e WP Analytics)
-    require_once WP_ADMIN_UI_DIR . 'simple-cookie-consent/simple-cookie-consent.php';
-    require_once WP_ADMIN_UI_DIR . 'wp-maintenance-contacts/wp-maintenance-contacts.php';
+    if (WP_Admin_UI_Modules::is_enabled('cookie')) {
+        require_once WP_ADMIN_UI_DIR . 'simple-cookie-consent/simple-cookie-consent.php';
+    }
+    if (WP_Admin_UI_Modules::is_enabled('maintenance')) {
+        require_once WP_ADMIN_UI_DIR . 'wp-maintenance-contacts/wp-maintenance-contacts.php';
+    }
     require_once WP_ADMIN_UI_DIR . 'editor-monaco/editor-monaco.php';
-    require_once WP_ADMIN_UI_DIR . 'wp-analitycs/wp-analitycs.php';
+    if (WP_Admin_UI_Modules::is_enabled('analytics')) {
+        require_once WP_ADMIN_UI_DIR . 'wp-analitycs/wp-analitycs.php';
+    }
 
     // Gancho de ativação para a tabela de gerenciamento de acessos e analytics
     register_activation_hook(__FILE__, function () {
@@ -95,7 +105,9 @@ if (!defined('WP_ADMIN_UI_DIR')) {
 
     // Inicialização dos módulos do plugin
     add_action('plugins_loaded', function () {
-        WP_Admin_UI_Access::init();
+        if (WP_Admin_UI_Modules::is_enabled('access')) {
+            WP_Admin_UI_Access::init();
+        }
         WP_Admin_UI_Assets::init();
         WP_Admin_UI_Sidebar::init();
         WP_Admin_UI_Adminbar::init();

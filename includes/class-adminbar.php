@@ -243,7 +243,7 @@ class WP_Admin_UI_Adminbar {
                     <?php echo self::icon_external_link_small(); ?>
                 </a>
 
-                <?php if ( get_option( 'wpmc_active' ) ) : ?>
+                <?php if ( function_exists( 'wpmc_render_maintenance_snackbar' ) && get_option( 'wpmc_active' ) ) : ?>
                     <a href="<?php echo esc_url( admin_url( 'options-general.php?page=wp-maintenance-contacts' ) ); ?>" class="wn-maintenance-badge" title="Modo de Manutenção Ativo — Clique para gerenciar">
                         <span class="wn-maintenance-dot"></span>
                         <span>Manutenção Ativa</span>

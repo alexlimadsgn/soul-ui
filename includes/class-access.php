@@ -114,6 +114,9 @@ class WP_Admin_UI_Access
      */
     public static function is_restricted($user_id)
     {
+        if (class_exists('WP_Admin_UI_Modules') && !WP_Admin_UI_Modules::is_enabled('access')) {
+            return false;
+        }
         return $user_id > 0 && !self::is_owner($user_id) && !empty(self::get_user_allowed_menus($user_id));
     }
 
@@ -176,6 +179,9 @@ class WP_Admin_UI_Access
      */
     public static function is_menu_allowed($item_key, $user_id = 0)
     {
+        if (class_exists('WP_Admin_UI_Modules') && !WP_Admin_UI_Modules::is_enabled('access')) {
+            return true;
+        }
         if (!$user_id) {
             $user_id = get_current_user_id();
         }
