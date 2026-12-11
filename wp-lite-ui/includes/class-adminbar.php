@@ -175,7 +175,10 @@ class WP_Admin_UI_Adminbar {
         <style id="wn-hide-adminbar-block-editor">
             #wpadminbar { display: none !important; }
             html.wp-toolbar { padding-top: 0 !important; }
-            body.block-editor-page .interface-interface-skeleton { top: 0 !important; }
+            body.block-editor-page .interface-interface-skeleton,
+            body.site-editor-php .edit-site,
+            body.site-editor-php .interface-interface-skeleton { top: 0 !important; }
+            body.site-editor-php .edit-site { height: 100vh !important; min-height: 100vh !important; }
         </style>
         <?php
     }
