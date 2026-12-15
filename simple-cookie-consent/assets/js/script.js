@@ -164,6 +164,16 @@
             });
         }
 
+        // Botão Fechar do modal (X)
+        if (elements.modal) {
+            elements.modal.querySelectorAll('.scc-close').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    closeModal();
+                });
+            });
+        }
+
         // Fechar modal ao clicar fora
         document.addEventListener('click', (e) => {
             if (elements.modal && e.target === elements.modal) {
