@@ -41,6 +41,7 @@ class WP_Admin_UI_Modules
     {
         add_action('admin_menu', array(__CLASS__, 'add_page'));
         add_action('admin_post_soul_ui_save_modules', array(__CLASS__, 'save'));
+        add_action('admin_enqueue_scripts', array(__CLASS__, 'enqueue'));
     }
 
     public static function add_page(): void
@@ -78,57 +79,64 @@ class WP_Admin_UI_Modules
         exit;
     }
 
+    public static function enqueue($hook): void
+    {
+        if ('settings_page_soul-ui-modules' !== $hook) {
+            return;
+        }
+        wp_enqueue_style('ga-admin-style', WP_ADMIN_UI_URL . 'assets/admin-style.css', array(), WP_ADMIN_UI_ASSET_VER);
+    }
+
     public static function render_page(): void
     {
         $states = self::states();
+        $active = count(array_filter($states));
         ?>
-        <div class="wrap soul-ui-modules">
-            <h1 class="wp-heading-inline">Módulos</h1>
-            <hr class="wp-header-end">
+        <div class="wrap ga-wrap soul-ui-modules">
+            <div class="ga-head">
+                <div class="ga-head-text">
+                    <h1>Módulos</h1>
+                    <p class="ga-head-sub">Ative apenas as funcionalidades que vai usar. As definições de cada módulo mantêm-se ao desativar.</p>
+                </div>
+                <button type="submit" form="soul-ui-modules-form" class="button button-primary ga-save-btn">Salvar alterações</button>
+            </div>
 
             <?php if (!empty($_GET['updated'])) : ?>
                 <div class="notice notice-success is-dismissible"><p>Módulos atualizados.</p></div>
             <?php endif; ?>
 
-            <p class="description">Ative apenas as funcionalidades que vai usar. Ao desativar um módulo, o menu e as funções dele deixam de ser carregados; as definições guardadas mantêm-se.</p>
+            <div class="ga-container">
+                <form id="soul-ui-modules-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                    <input type="hidden" name="action" value="soul_ui_save_modules">
+                    <?php wp_nonce_field('soul_ui_modules'); ?>
 
-            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-                <input type="hidden" name="action" value="soul_ui_save_modules">
-                <?php wp_nonce_field('soul_ui_modules'); ?>
-
-                <div id="poststuff">
-                    <div class="postbox">
-                        <div class="postbox-header">
-                            <h2 class="hndle"><span>Funcionalidades</span></h2>
-                        </div>
-                        <div class="inside">
-                            <table class="form-table" role="presentation">
-                                <tbody>
-                                <?php foreach (self::all() as $key => $module) : list($label, $desc, $icon) = $module; ?>
-                                    <tr>
-                                        <th scope="row">
-                                            <label for="soul-ui-module-<?php echo esc_attr($key); ?>">
-                                                <span class="dashicons <?php echo esc_attr($icon); ?>" aria-hidden="true"></span>
-                                                <?php echo esc_html($label); ?>
-                                            </label>
-                                        </th>
-                                        <td>
-                                            <label>
-                                                <input type="checkbox" id="soul-ui-module-<?php echo esc_attr($key); ?>" name="modules[<?php echo esc_attr($key); ?>]" value="1" <?php checked($states[$key]); ?>>
-                                                Ativo
-                                            </label>
-                                            <p class="description"><?php echo esc_html($desc); ?></p>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                                </tbody>
-                            </table>
+                    <div class="ga-toolbar">
+                        <div class="ga-toolbar-left">
+                            <span class="ga-section-title">Funcionalidades</span>
+                            <span class="ga-badge"><?php echo (int) $active; ?> ativos</span>
                         </div>
                     </div>
-                </div>
 
-                <?php submit_button('Guardar alterações'); ?>
-            </form>
+                    <div class="ga-groups">
+                    <?php foreach (self::all() as $key => $module) : list($label, $desc, $icon) = $module; ?>
+                        <div class="ga-group">
+                            <div class="ga-group-header">
+                                <span class="ga-parent-icon"><span class="dashicons <?php echo esc_attr($icon); ?>"></span></span>
+                                <span class="ga-parent-text">
+                                    <span class="ga-parent-title"><?php echo esc_html($label); ?></span>
+                                    <span class="ga-submenu-count"><?php echo esc_html($desc); ?></span>
+                                </span>
+                                <label class="ga-switch" title="Ativar módulo">
+                                    <input type="checkbox" role="switch" name="modules[<?php echo esc_attr($key); ?>]" value="1" <?php checked($states[$key]); ?>>
+                                    <span class="ga-switch-track"><span class="ga-switch-thumb"></span></span>
+                                    <span class="screen-reader-text"><?php echo esc_html($label); ?></span>
+                                </label>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                    </div>
+                </form>
+            </div>
         </div>
         <?php
     }
